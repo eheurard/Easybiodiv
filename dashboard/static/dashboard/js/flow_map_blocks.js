@@ -9,7 +9,8 @@
 //   de la plage affichée) ; sinon le bloc
 //   n'existe que pour la session (FlowMap.addSessionBlock) jusqu'à son premier flux.
 //   « + Groupe d'actifs » et menu « ⋯ » d'un groupe : nom et membres, choisis
-//   parmi les actifs de la carte ; un actif d'un autre groupe ne peut être coché.
+//   parmi les actifs de la carte (filtrables par nom et par type d'actif) ; un
+//   actif d'un autre groupe ne peut être coché.
 //   Menu « ⋯ » d'un bloc : « Supprimer les liens » (aperçu chiffré du serveur sur
 //   la plage, choix des années et de la fin de détention), « Retirer de la carte »
 //   (bloc de session), « Modifier le groupe », « Supprimer le groupe ».
@@ -531,6 +532,7 @@ window.FlowMapBlocks = (function () {
     els.groupFilter.value = '';
     els.groupDelete.hidden = !group;
     renderMembers(model);
+    renderTypes(model);
     showPanel('group', group ? gettext('Modifier le groupe') : gettext('Nouveau groupe d’actifs'),
       els.groupName);
   }
@@ -548,6 +550,7 @@ window.FlowMapBlocks = (function () {
       var label = document.createElement('label');
       label.className = 'fm-member';
       label.dataset.name = fold(block.name);
+      label.dataset.type = block.asset_type || '';
       var input = document.createElement('input');
       input.type = 'checkbox';
       input.value = String(block.id);
@@ -589,10 +592,34 @@ window.FlowMapBlocks = (function () {
     return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   }
 
+  // Bascules par type d'actif : une par type présent dans la liste, toutes
+  // relâchées à l'ouverture.
+  function renderTypes(model) {
+    var present = new Set(mapAssets(model).map(function (b) { return b.asset_type; }));
+    els.typeButtons.forEach(function (button) {
+      button.setAttribute('aria-pressed', 'false');
+      button.hidden = !present.has(button.dataset.type);
+    });
+    els.groupTypes.hidden = !els.typeButtons.some(function (b) { return !b.hidden; });
+  }
+
+  function toggleType(event) {
+    var button = event.target.closest('.fm-type-filter__btn');
+    if (!button) return;
+    var on = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    filterMembers();
+  }
+
+  // Filtre texte et filtre par type se cumulent ; aucun type enfoncé : tous les types.
   function filterMembers() {
     var q = fold(els.groupFilter.value.trim());
+    var types = els.typeButtons.filter(function (b) {
+      return b.getAttribute('aria-pressed') === 'true';
+    }).map(function (b) { return b.dataset.type; });
     els.members.querySelectorAll('.fm-member').forEach(function (label) {
-      label.hidden = !!q && label.dataset.name.indexOf(q) < 0;
+      label.hidden = (!!q && label.dataset.name.indexOf(q) < 0)
+        || (types.length > 0 && types.indexOf(label.dataset.type) < 0);
     });
   }
 
@@ -827,6 +854,7 @@ window.FlowMapBlocks = (function () {
       if (group && !busy) deleteGroup(group);
     });
     els.groupFilter.addEventListener('input', filterMembers);
+    els.groupTypes.addEventListener('click', toggleType);
     els.ownCheck.addEventListener('change', syncOwn);
     els.assetLat.addEventListener('change', onCoordinateInput);
     els.assetLng.addEventListener('change', onCoordinateInput);
@@ -905,6 +933,9 @@ window.FlowMapBlocks = (function () {
       groupForm: $('fm-group-form'),
       groupName: $('fm-group-name'),
       groupFilter: $('fm-group-filter'),
+      groupTypes: $('fm-group-types'),
+      typeButtons: Array.prototype.slice.call(
+        document.querySelectorAll('#fm-group-types .fm-type-filter__btn')),
       members: $('fm-group-members'),
       membersField: $('fm-group-members-field'),
       groupKept: $('fm-group-kept'),

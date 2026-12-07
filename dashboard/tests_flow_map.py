@@ -318,6 +318,15 @@ class BuildFlowMapTests(TestCase):
             'source': '', 'reference': '', 'modifiers': [],
         })
 
+    def test_asset_blocks_carry_their_type(self):
+        Asset.objects.filter(pk=self.mine.pk).update(type='Mine')
+        make_supply(what=self.soja, year=2024, quantity=5,
+                    origin=self.mine, destination=self.vevey)
+        blocks = self._blocks(build_flow_map(self.acme, 2024, 2024, AnonymousUser()))
+        self.assertEqual(blocks[f'asset:{self.vevey.pk}']['asset_type'], 'Factory')
+        self.assertEqual(blocks[f'asset:{self.mine.pk}']['asset_type'], 'Mine')
+        self.assertNotIn('asset_type', blocks[f'company:{self.acme.pk}'])
+
     def test_market_is_a_band_not_a_block(self):
         Flow.objects.create(
             kind=FlowKind.SUPPLY, what=self.soja, to_asset=self.vevey,
@@ -1523,6 +1532,9 @@ class FlowMapPageTests(TestCase):
         self.assertRegex(r.content.decode(), r'<option value="Factory"\s+selected>')
         self.assertContains(r, 'flow_map_blocks.js')
         self.assertIn({'value': 'Mine', 'label': 'Mine'}, r.context['asset_types'])
+        self.assertContains(r, 'id="fm-group-types"')
+        self.assertRegex(r.content.decode(),
+                         r'class="fm-type-filter__btn" data-type="Mine"\s+aria-pressed="false"')
 
     def test_panel_renders_modifier_fieldset(self):
         User = get_user_model()

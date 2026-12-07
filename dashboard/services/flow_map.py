@@ -134,10 +134,19 @@ def _block(key, block_type, pk, name, owned=False):
     }
 
 
+def _asset_block(asset, owned=False):
+    """Bloc d'un actif : son type (`Asset.type`) sert au filtre des membres d'un groupe."""
+    block = _block(f'{ENDPOINT_ASSET}:{asset.pk}', ENDPOINT_ASSET, asset.pk, asset.name, owned)
+    block['asset_type'] = asset.type
+    return block
+
+
 def _endpoint_block(flow, side, key):
     """Bloc d'une extrémité extérieure au périmètre, construit depuis le flux."""
     endpoint, pk = parse_key(key)
     target = getattr(flow, f'{side}_{_ENDPOINT_FIELD_SUFFIX[endpoint]}')
+    if endpoint == ENDPOINT_ASSET:
+        return _asset_block(target)
     return _block(key, endpoint, pk, target.name)
 
 
@@ -195,8 +204,7 @@ def _perimeter_blocks(company, owned_assets, flows):
             owned=True),
     }
     for asset in owned_assets:
-        key = f'{ENDPOINT_ASSET}:{asset.pk}'
-        perimeter[key] = _block(key, ENDPOINT_ASSET, asset.pk, asset.name, owned=True)
+        perimeter[f'{ENDPOINT_ASSET}:{asset.pk}'] = _asset_block(asset, owned=True)
     outside = {}
     for flow in flows:
         for side in _SIDES:

@@ -173,6 +173,14 @@
       </label>
       <input type="search" class="form-input" id="fm-group-filter" autocomplete="off"
              placeholder="{% translate 'Filtrer les actifs de la carte' %}">
+      {# Bascules par type d'actif : seuls les types présents sur la carte sont affichés. #}
+      <div class="fm-type-filter" id="fm-group-types" role="group"
+           aria-label="{% translate "Filtrer par type d'actif" %}" hidden>
+        {% for asset_type in asset_types %}
+        <button type="button" class="fm-type-filter__btn" data-type="{{ asset_type.value }}"
+                aria-pressed="false" hidden>{{ asset_type.label }}</button>
+        {% endfor %}
+      </div>
       <div class="fm-members" id="fm-group-members"></div>
       <p class="fm-panel__help" id="fm-group-kept" hidden></p>
       <p class="fm-panel__error" id="fm-group-error-members" hidden></p>
