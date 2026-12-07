@@ -85,6 +85,7 @@ easybiodiv/
 │   ├── tests_flow_map.py
 │   ├── tests_ownership.py
 │   ├── tests_commodities.py
+│   ├── tests_edition.py
 │   └── tests_stress_test.py
 ├── imports/                 # Upload Excel, parsing, validation, mapping
 │   ├── services/ templates/
@@ -170,8 +171,9 @@ statiques ; coordonnées de l'éditeur dans `settings.LEGAL`).
   ajustent le facteur : `facteur × max(0, 1 + Σ percent / 100)` (voir
   `services/impacts.py`, `modifier_multiplier` et `flow_cf_value`). Seuls les flux
   PRODUCTION des actifs détenus voient leur impact ajusté ; ailleurs les
-  modificateurs sont de simples labels. Édition sur la page `/commodites/`
-  (`views_commodities.py`, `services/commodity_sheet.py`) ; cases à cocher dans la
+  modificateurs sont de simples labels. Édition sur la fiche commodité de la page
+  Édition, `/edition/commodites/` (`views_commodities.py`,
+  `services/commodity_sheet.py`) ; cases à cocher dans la
   *Carte des flux* ; colonne `modifiers` de la feuille Flow de l'import Excel.
 
 ### Conformité et risque
@@ -185,6 +187,20 @@ statiques ; coordonnées de l'éditeur dans `settings.LEGAL`).
 - `Portfolio` + `PortfolioHolding` : portefeuilles pondérés d'entreprises.
   `PortfolioQuerySet` porte les règles de visibilité et d'édition. **Seule zone de
   l'application restée derrière `@login_required`.**
+
+### Page Édition
+
+Page `/edition/` (spec `docs/superpowers/specs/2026-12-07-page-edition-design.md`) :
+cinq onglets (Commodités, Secteurs, Entreprises, Actifs, Pays), chacun avec une liste et
+une fiche. Lecture pour tout utilisateur connecté, écriture pour les Créateurs. Une
+fiche est faite de cartes (`dashboard/edition_cards.py`) : un formulaire ou un formset,
+enregistré par une seule vue POST par entité, `/edition/<entité>/<pk>/<carte>/`
+(`views_edit_*.py`, formulaires dans `forms_edition.py`). Tout s'y édite sauf les flux,
+à l'exception des émissions de CO₂ déclarées de l'entreprise
+(`services/company_emissions.py`). Les détentions passent par
+`services/ownerships.py`, qui valide `Ownership.clean()` après les suppressions du
+même envoi. Aucune entité principale ne se supprime depuis ces pages. L'ancienne
+adresse `/commodites/` redirige vers `/edition/commodites/`.
 
 ### Conventions
 
@@ -265,10 +281,10 @@ statiques ; coordonnées de l'éditeur dans `settings.LEGAL`).
   (`test_models.py`, `test_views.py`, `test_forms.py`…). `dashboard` utilise encore
   des fichiers plats à la racine de l'app (`tests.py`, `tests_admin_console.py`,
   `tests_stress_test.py`, `tests_flow.py`, `tests_flow_map.py`, `tests_ownership.py`,
-  `tests_commodities.py`,
+  `tests_commodities.py`, `tests_edition.py`,
   `tests_backup.py`)
   — d'où le `python_files` élargi dans `pytest.ini`. `dashboard/testing.py` porte
-  les fabriques `make_*` utilisées par ces tests ; il ne correspond à aucun de ces
+  les fabriques `make_*` et `formset_data` utilisées par ces tests ; il ne correspond à aucun de ces
   motifs et n'est donc jamais collecté comme fichier de tests.
 - La config de collecte vit dans `pytest.ini`. Elle exclut volontairement le motif
   `*_test.py`, qui ramasserait `dashboard/services/stress_test.py` (code de production).

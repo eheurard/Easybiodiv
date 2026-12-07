@@ -3239,3 +3239,536 @@ msgstr "Invalid block."
 #: dashboard/views_flow_map.py
 msgid "Ce bloc n'existe plus."
 msgstr "This block no longer exists."
+
+#: imports/services/constants.py
+msgid "Asset"
+msgstr "Asset"
+
+#: imports/views.py
+msgid "Feuille inconnue."
+msgstr "Unknown sheet."
+
+#: imports/templates/imports/index.html
+msgid "Feuilles du template"
+msgstr "Template sheets"
+
+#: imports/templates/imports/index.html
+msgid "Cochez les feuilles à inclure. La feuille _Référence est toujours ajoutée."
+msgstr "Tick the sheets to include. The _Référence sheet is always added."
+
+#: imports/templates/imports/index.html
+msgid "Tout cocher"
+msgstr "Select all"
+
+#: imports/templates/imports/index.html
+msgid "Tout décocher"
+msgstr "Clear all"
+
+#: imports/templates/imports/index.html
+msgid "Télécharger (.xlsx)"
+msgstr "Download (.xlsx)"
+
+#: dashboard/templates/dashboard/portfolio.html
+msgid "Légende des barres"
+msgstr "Bar legend"
+
+#: dashboard/templates/dashboard/portfolio.html
+msgid "Sans légende"
+msgstr "No legend"
+
+#: dashboard/forms_edition.py
+msgid "Échelle et unité non documentées à ce jour : vérifier le glossaire métier avant de saisir une valeur."
+msgstr "Scale and unit not yet documented: check the business glossary before entering a value."
+
+#: dashboard/forms_edition.py
+msgid "Régime de propriété de l'eau"
+msgstr "Water ownership regime"
+
+#: dashboard/forms_edition.py
+msgid "Régime de propriété foncière"
+msgstr "Land ownership regime"
+
+#: dashboard/forms_edition.py
+msgid "Gouvernance de l'eau"
+msgstr "Water governance"
+
+#: dashboard/forms_edition.py
+msgid "Gouvernance foncière"
+msgstr "Land governance"
+
+#: dashboard/forms_edition.py
+msgid "Coût de restauration (€/m²)"
+msgstr "Restoration cost (€/m²)"
+
+#: dashboard/forms_edition.py
+msgid "Origine du coût de restauration"
+msgstr "Restoration cost source"
+
+#: dashboard/forms_edition.py
+msgid "Agriculture (%)"
+msgstr "Agriculture (%)"
+
+#: dashboard/forms_edition.py
+msgid "Urbanisation (%)"
+msgstr "Urbanisation (%)"
+
+#: dashboard/forms_edition.py
+msgid "Extraction minière (%)"
+msgstr "Mining (%)"
+
+#: dashboard/forms_edition.py
+msgid "Part (0–1)"
+msgstr "Share (0–1)"
+
+#: dashboard/forms_edition.py
+msgid "Année de début"
+msgstr "Start year"
+
+#: dashboard/forms_edition.py
+msgid "Année de fin"
+msgstr "End year"
+
+#: dashboard/forms_edition.py
+msgid "Aéroport"
+msgstr "Airport"
+
+#: dashboard/forms_edition.py
+msgid "Mine"
+msgstr "Mine"
+
+#: dashboard/forms_edition.py
+msgid "Aluminium"
+msgstr "Aluminium"
+
+#: dashboard/forms_edition.py
+msgid "Usine"
+msgstr "Factory"
+
+#: dashboard/forms_edition.py
+msgid "Forêt"
+msgstr "Forest"
+
+#: dashboard/forms_edition.py
+msgid "Bureau"
+msgstr "Office"
+
+#: dashboard/forms_edition.py
+msgid "Papeterie"
+msgstr "Paper mill"
+
+#: dashboard/forms_edition.py
+msgid "Raffinerie"
+msgstr "Refinery"
+
+#: dashboard/forms_edition.py
+msgid "Énergie renouvelable"
+msgstr "Renewable energy"
+
+#: dashboard/forms_edition.py
+msgid "Fonderie"
+msgstr "Smelter"
+
+#: dashboard/forms_edition.py
+msgid "Type de site"
+msgstr "Site type"
+
+#: dashboard/forms_edition.py
+msgid "Région infranationale"
+msgstr "Subnational region"
+
+#: dashboard/forms_edition.py
+msgid "Proche d'une zone sensible"
+msgstr "Near a sensitive area"
+
+#: dashboard/forms_edition.py
+msgid "Type de zone sensible"
+msgstr "Sensitive area type"
+
+#: dashboard/forms_edition.py
+msgid "Nom de la zone sensible"
+msgstr "Sensitive area name"
+
+#: dashboard/forms_edition.py
+msgid "Surface de la zone sensible (ha)"
+msgstr "Sensitive area size (ha)"
+
+#: dashboard/forms_edition.py
+msgid "Feu de forêt"
+msgstr "Wildfire"
+
+#: dashboard/forms_edition.py
+msgid "Public"
+msgstr "Public"
+
+#: dashboard/forms_edition.py
+msgid "Privé"
+msgstr "Private"
+
+#: dashboard/forms_edition.py
+msgid "Partenariat public-privé"
+msgstr "Public-private partnership"
+
+#: dashboard/forms_edition.py
+msgid "Budget de l'État"
+msgstr "State budget"
+
+#: dashboard/forms_edition.py
+msgid "Études scientifiques"
+msgstr "Scientific studies"
+
+#: dashboard/forms_edition.py
+msgid "Issu des études locales ou des projets de développement du pays."
+msgstr "From local studies or the country's development projects."
+
+#: dashboard/forms_edition.py
+msgid "Pourcentage de perte par rapport à l'état de référence (ex. MSA)."
+msgstr "Loss as a percentage of the reference state (e.g. MSA)."
+
+#: dashboard/forms_edition.py
+msgid "X moyen"
+msgstr "Mean X"
+
+#: dashboard/forms_edition.py
+msgid "Y moyen"
+msgstr "Mean Y"
+
+#: dashboard/forms_edition.py
+msgid "Code NACE"
+msgstr "NACE code"
+
+#: dashboard/forms_edition.py
+msgid "Probabilité de défaut de référence"
+msgstr "Baseline probability of default"
+
+#: dashboard/forms_edition.py
+msgid "Marge d'EBITDA"
+msgstr "EBITDA margin"
+
+#: dashboard/forms_edition.py
+msgid "Volatilité de l'EBITDA"
+msgstr "EBITDA volatility"
+
+#: dashboard/forms_edition.py
+msgid "Valeur par défaut du secteur, surchargeable dans le stress test."
+msgstr "Sector default, can be overridden in the stress test."
+
+#: dashboard/forms_edition.py
+msgid "Code ISIN"
+msgstr "ISIN code"
+
+#: dashboard/forms_edition.py
+msgid "Ticker boursier"
+msgstr "Stock ticker"
+
+#: dashboard/forms_edition.py
+msgid "Exercice"
+msgstr "Financial year"
+
+#: dashboard/forms_edition.py
+msgid "Nombre de salariés"
+msgstr "Number of employees"
+
+#: dashboard/forms_edition.py
+msgid "Niveau de politique"
+msgstr "Policy level"
+
+#: dashboard/forms_edition.py
+msgid "Date d'adoption"
+msgstr "Adoption date"
+
+#: dashboard/forms_edition.py
+msgid "Commentaire"
+msgstr "Comment"
+
+#: dashboard/forms_edition.py
+msgid "Chiffre d'affaires"
+msgstr "Revenue"
+
+#: dashboard/forms_edition.py
+msgid "EVIC"
+msgstr "EVIC"
+
+#: dashboard/forms_edition.py
+msgid "EBITDA"
+msgstr "EBITDA"
+
+#: dashboard/forms_edition.py
+msgid "Sous-secteur"
+msgstr "Subsector"
+
+#: dashboard/forms_edition.py
+msgid "De 0 à 5."
+msgstr "From 0 to 5."
+
+#: dashboard/forms_edition.py
+#, python-format
+msgid "Supprimer « %(name)s » ? Ses %(flows)s flux et %(factors)s facteurs d'impact régionaux seront supprimés aussi."
+msgstr "Delete “%(name)s”? Its %(flows)s flows and %(factors)s regional impact factors will be deleted too."
+
+#: dashboard/forms_edition.py
+#, python-format
+msgid "Supprimer « %(name)s » ? %(n)s ligne de chiffre d'affaires par sous-secteur sera supprimée aussi."
+msgid_plural "Supprimer « %(name)s » ? %(n)s lignes de chiffre d'affaires par sous-secteur seront supprimées aussi."
+msgstr[0] "Delete “%(name)s”? %(n)s revenue-by-subsector row will be deleted too."
+msgstr[1] "Delete “%(name)s”? %(n)s revenue-by-subsector rows will be deleted too."
+
+#: dashboard/forms_edition.py
+msgid "Cette région n'appartient pas au pays choisi."
+msgstr "This region does not belong to the selected country."
+
+#: dashboard/forms_edition.py
+msgid "Cette année figure déjà dans la grille."
+msgstr "This year is already in the grid."
+
+#: dashboard/forms_edition.py
+#, python-format
+msgid "%(n)s actif est rattaché à la région « %(name)s » ; rattachez-les ailleurs d'abord."
+msgid_plural "%(n)s actifs sont rattachés à la région « %(name)s » ; rattachez-les ailleurs d'abord."
+msgstr[0] "%(n)s asset is linked to the region “%(name)s”; move it elsewhere first."
+msgstr[1] "%(n)s assets are linked to the region “%(name)s”; move them elsewhere first."
+
+#: dashboard/forms_edition.py
+msgid "Indiquez l’année de cette ligne."
+msgstr "Enter the year for this row."
+
+#: dashboard/edition_cards.py
+msgid "Oui"
+msgstr "Yes"
+
+#: dashboard/edition_cards.py
+msgid "Non"
+msgstr "No"
+
+#: dashboard/views_edition.py
+msgid "Secteurs"
+msgstr "Sectors"
+
+#: dashboard/views_edit_assets.py
+msgid "Créer l'actif"
+msgstr "Create asset"
+
+#: dashboard/views_edit_assets.py
+msgid "Localisation"
+msgstr "Location"
+
+#: dashboard/views_edit_assets.py
+msgid "Risques de dépendance"
+msgstr "Dependency risks"
+
+#: dashboard/views_edit_assets.py
+msgid "Aléas physiques"
+msgstr "Physical hazards"
+
+#: dashboard/views_edit_assets.py
+msgid "Détenteurs"
+msgstr "Owners"
+
+#: dashboard/views_edit_companies.py
+msgid "Créer l'entreprise"
+msgstr "Create company"
+
+#: dashboard/views_edit_companies.py
+msgid "Salariés"
+msgstr "Employees"
+
+#: dashboard/views_edit_companies.py
+msgid "Chiffre d'affaires par sous-secteur"
+msgstr "Revenue by subsector"
+
+#: dashboard/views_edit_companies.py
+msgid "Émissions de CO₂ déclarées"
+msgstr "Reported CO₂ emissions"
+
+#: dashboard/views_edit_companies.py
+msgid "Actifs détenus"
+msgstr "Assets owned"
+
+#: dashboard/views_edit_countries.py
+msgid "Nouveau pays"
+msgstr "New country"
+
+#: dashboard/views_edit_countries.py
+msgid "Créer le pays"
+msgstr "Create country"
+
+#: dashboard/views_edit_countries.py
+msgid "Gouvernance"
+msgstr "Governance"
+
+#: dashboard/views_edit_countries.py
+msgid "Restauration"
+msgstr "Restoration"
+
+#: dashboard/views_edit_countries.py
+msgid "Pertes de biodiversité"
+msgstr "Biodiversity loss"
+
+#: dashboard/views_edit_countries.py
+msgid "Régions infranationales"
+msgstr "Subnational regions"
+
+#: dashboard/views_edit_sectors.py
+msgid "Aucun profil de crédit."
+msgstr "No credit profile."
+
+#: dashboard/views_edit_sectors.py
+msgid "Nouveau secteur"
+msgstr "New sector"
+
+#: dashboard/views_edit_sectors.py
+msgid "Créer le secteur"
+msgstr "Create sector"
+
+#: dashboard/views_edit_sectors.py
+msgid "Profil de crédit"
+msgstr "Credit profile"
+
+#: dashboard/views_edit_sectors.py
+msgid "Sous-secteurs"
+msgstr "Subsectors"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+msgid "Liste des actifs"
+msgstr "List of assets"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+msgid "Tous"
+msgstr "All"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+msgid "Région"
+msgstr "Region"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+msgid "Pagination"
+msgstr "Pagination"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+msgid "Précédent"
+msgstr "Previous"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+msgid "Suivant"
+msgstr "Next"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+#, python-format
+msgid "Page %(n)s sur %(total)s · %(count)s actif"
+msgid_plural "Page %(n)s sur %(total)s · %(count)s actifs"
+msgstr[0] "Page %(n)s of %(total)s · %(count)s asset"
+msgstr[1] "Page %(n)s of %(total)s · %(count)s assets"
+
+#: dashboard/templates/dashboard/edition/company_detail.html
+msgid "Les flux (production, approvisionnement, consommations) se modifient dans la"
+msgstr "Flows (production, supply, consumption) are edited in the"
+
+#: dashboard/templates/dashboard/edition/company_list.html
+msgid "Liste des entreprises"
+msgstr "List of companies"
+
+#: dashboard/templates/dashboard/edition/company_list.html
+msgid "Ticker"
+msgstr "Ticker"
+
+#: dashboard/templates/dashboard/edition/company_list.html
+msgid "Dernier CA"
+msgstr "Latest revenue"
+
+#: dashboard/templates/dashboard/edition/country_detail.html
+msgid "Actifs du pays"
+msgstr "Assets in this country"
+
+#: dashboard/templates/dashboard/edition/country_detail.html
+msgid "Aucun actif dans ce pays."
+msgstr "No assets in this country."
+
+#: dashboard/templates/dashboard/edition/country_detail.html
+msgid "Voir l'actif"
+msgid_plural "Voir les %(n)s actifs"
+msgstr[0] "View the asset"
+msgstr[1] "View the %(n)s assets"
+
+#: dashboard/templates/dashboard/edition/country_list.html
+msgid "Liste des pays"
+msgstr "List of countries"
+
+#: dashboard/templates/dashboard/edition/country_list.html
+msgid "Régions"
+msgstr "Regions"
+
+#: dashboard/templates/dashboard/edition/create.html
+msgid "Édition"
+msgstr "Editing"
+
+#: dashboard/templates/dashboard/edition/list_base.html
+msgid "Aucun résultat."
+msgstr "No results."
+
+#: dashboard/templates/dashboard/edition/sector_detail.html
+msgid "Entreprises rattachées"
+msgstr "Linked companies"
+
+#: dashboard/templates/dashboard/edition/sector_detail.html
+msgid "Chiffre d'affaires sur un sous-secteur, saisi sur la fiche entreprise."
+msgstr "Revenue in one of its subsectors, entered on the company page."
+
+#: dashboard/templates/dashboard/edition/sector_detail.html
+msgid "Aucune entreprise rattachée."
+msgstr "No linked companies."
+
+#: dashboard/templates/dashboard/edition/sector_list.html
+msgid "Liste des secteurs"
+msgstr "List of sectors"
+
+#: dashboard/templates/dashboard/edition/_emissions_card.html
+msgid "Aucune émission déclarée."
+msgstr "No reported emissions."
+
+#: dashboard/templates/dashboard/edition/_emissions_card.html
+msgid "En tCO₂e. La page ESG retient les scopes 1 et 2 détaillés s'ils existent, sinon le Scope 1+2, plus le Scope 3 ; un total 1+2+3 ou non défini ne compte que s'il est seul."
+msgstr "In tCO₂e. The ESG page uses detailed Scopes 1 and 2 when present, otherwise Scope 1+2, plus Scope 3; a 1+2+3 or undefined total only counts when it is the only value."
+
+#: dashboard/templates/dashboard/edition/_emissions_card.html
+msgid "Videz une cellule pour supprimer la valeur ; videz l'année et ses cellules pour retirer la ligne. La dernière ligne sert à ajouter une année."
+msgstr "Clear a cell to delete its value; clear the year and its cells to remove the row. Use the last row to add a year."
+
+#: dashboard/templates/dashboard/edition/_location_card.html
+msgid "Carte indisponible."
+msgstr "Map unavailable."
+
+#: dashboard/templates/dashboard/edition/_location_card.html
+#, python-format
+msgid "Position de %(name)s"
+msgstr "Location of %(name)s"
+
+#: dashboard/templates/dashboard/edition/_ownerships_card.html
+msgid "Part"
+msgstr "Share"
+
+#: dashboard/templates/dashboard/edition/_ownerships_card.html
+msgid "Période"
+msgstr "Period"
+
+#: dashboard/templates/dashboard/edition/_ownerships_card.html
+msgid "Aucune détention."
+msgstr "No ownership."
+
+#: dashboard/templates/dashboard/edition/_ownerships_card.html
+msgid "Le détenteur d'une année est celui du 31 décembre. Une année vide est sans limite. La somme des parts d'un actif ne peut pas dépasser 1 chaque année."
+msgstr "The owner for a year is the owner on 31 December. An empty year means no limit. An asset's shares cannot add up to more than 1 in any year."
+
+#: dashboard/templates/dashboard/edition/_subsectors_card.html
+msgid "Aucun sous-secteur."
+msgstr "No subsectors."
+
+#: dashboard/templates/dashboard/edition/_table_card.html
+msgid "Aucune ligne."
+msgstr "No rows."
+
+#: dashboard/templates/dashboard/edition/_table_edit.html
+msgid "Nouvelle ligne"
+msgstr "New row"
+
+#: dashboard/templates/dashboard/edition/_tabs.html
+msgid "Données à éditer"
+msgstr "Data to edit"

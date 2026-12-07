@@ -1,7 +1,5 @@
 """Page Édition : onglets communs et redirections des anciennes adresses."""
-from django.contrib.auth.decorators import login_required
 from django.http import HttpResponsePermanentRedirect
-from django.shortcuts import render
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_GET
 
@@ -22,9 +20,3 @@ def legacy_commodities(request, rest=''):
     query = request.META.get('QUERY_STRING', '')
     return HttpResponsePermanentRedirect(f'{url}?{query}' if query else url)
 
-
-@login_required
-@require_GET
-def placeholder(request, *args, **kwargs):
-    """Onglet dont la page n'existe pas encore."""
-    return render(request, 'dashboard/edition/placeholder.html', {'active_tab': None})

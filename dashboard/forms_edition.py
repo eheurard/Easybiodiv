@@ -119,6 +119,19 @@ class CountryLossForm(CountryFormBase):
             "Pourcentage de perte par rapport à l'état de référence (ex. MSA).")}
 
 
+class EditionInlineFormSet(BaseInlineFormSet):
+    """Formset inline dont les lignes viennent de `rows_queryset()`, passé à la
+    construction : Django le met en cache (une surcharge de `get_queryset` qui
+    renverrait un nouveau queryset serait réévaluée à chaque ligne)."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault('queryset', self.rows_queryset())
+        super().__init__(*args, **kwargs)
+
+    def rows_queryset(self):
+        return self.model._default_manager.all()
+
+
 class RegionForm(EditionModelForm):
     class Meta:
         model = SubnationalRegion
@@ -131,12 +144,12 @@ class RegionForm(EditionModelForm):
         }
 
 
-class BaseRegionFormSet(BaseInlineFormSet):
+class BaseRegionFormSet(EditionInlineFormSet):
     """Régions d'un pays. Une région à laquelle un actif est rattaché ne se supprime
     pas : `Asset.subnational_region` est en cascade (spec §7.5)."""
 
-    def get_queryset(self):
-        return super().get_queryset().order_by('name').annotate(
+    def rows_queryset(self):
+        return SubnationalRegion.objects.order_by('name').annotate(
             asset_count=Count('asset', distinct=True),
             flow_count=Count('flows_out', distinct=True) + Count('flows_in', distinct=True),
             factor_count=Count('characterizationfactor', distinct=True),
@@ -238,9 +251,9 @@ class SubSectorForm(EditionModelForm):
         return levels
 
 
-class BaseSubSectorFormSet(BaseInlineFormSet):
-    def get_queryset(self):
-        return super().get_queryset().order_by('name').annotate(
+class BaseSubSectorFormSet(EditionInlineFormSet):
+    def rows_queryset(self):
+        return SubSector.objects.order_by('name').annotate(
             revenue_count=Count('company_revenue_sector'))
 
     def __init__(self, *args, **kwargs):
@@ -374,17 +387,25 @@ class SubsectorRevenueForm(EditionModelForm):
             self.fields['subsector'].choices = subsector_options
 
 
-class OrderedInlineFormSet(BaseInlineFormSet):
-    """Lignes triées par `ordering` (classe), plus récentes d'abord pour les années."""
+class OrderedInlineFormSet(EditionInlineFormSet):
+    """Lignes triées par `ordering` (plus récentes d'abord pour les années), clés
+    étrangères affichées préchargées par `related`."""
 
     ordering = ('-year',)
+    related = ()
 
-    def get_queryset(self):
-        return super().get_queryset().order_by(*self.ordering)
+    def rows_queryset(self):
+        return self.model._default_manager.select_related(*self.related).order_by(
+            *self.ordering)
 
 
 class PolicyInlineFormSet(OrderedInlineFormSet):
     ordering = ('policy_date',)
+    related = ('policy_level__subcategory__policy_type',)
+
+
+class SubsectorRevenueInlineFormSet(OrderedInlineFormSet):
+    related = ('subsector',)
 
 
 EmployeeFormSet = inlineformset_factory(
@@ -397,7 +418,8 @@ RevenueFormSet = inlineformset_factory(
     Company, Company_Revenue, form=RevenueForm, formset=OrderedInlineFormSet,
     extra=1, can_delete=True)
 SubsectorRevenueFormSet = inlineformset_factory(
-    Company, Company_Revenue_Sector, form=SubsectorRevenueForm, formset=OrderedInlineFormSet,
+    Company, Company_Revenue_Sector, form=SubsectorRevenueForm,
+    formset=SubsectorRevenueInlineFormSet,
     extra=1, can_delete=True)
 
 
@@ -528,9 +550,9 @@ class AssetOwnershipForm(OwnershipRowForm):
         widgets = {'description': forms.Textarea(attrs={'rows': 1})}
 
 
-class OwnershipInlineFormSet(BaseInlineFormSet):
-    def get_queryset(self):
-        return super().get_queryset().select_related('asset', 'company').order_by(
+class OwnershipInlineFormSet(EditionInlineFormSet):
+    def rows_queryset(self):
+        return Ownership.objects.select_related('asset', 'company').order_by(
             'start_year', 'pk')
 
 

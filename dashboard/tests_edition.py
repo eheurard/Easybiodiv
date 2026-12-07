@@ -659,3 +659,61 @@ class AssetSheetTests(TestCase):
     def test_region_options_tagged_with_country(self):
         response = self.client.get(self.detail)
         self.assertContains(response, f'data-country="{self.es.pk}"')
+
+
+class DetailQueryCountTests(TestCase):
+    """Le nombre de requêtes d'une fiche ne croît pas avec le nombre de lignes."""
+
+    def setUp(self):
+        self.creator, _subscriber = _users()
+        self.client.force_login(self.creator)
+
+    def _queries(self, url):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        with CaptureQueriesContext(connection) as queries:
+            self.assertEqual(self.client.get(url).status_code, 200)
+        return len(queries)
+
+    def _company_rows(self, company, year):
+        subcategory = Policy_Subcategory.objects.create(
+            name=f'S{year}', policy_type=Policy_Type.objects.create(name=f'T{year}'))
+        level = Policy_Level.objects.create(subcategory=subcategory, name='N', score=1)
+        Company_Policy.objects.create(company=company, policy_level=level)
+        Company_Revenue.objects.create(company=company, year=year, revenue=1, currency='EUR')
+        ESG_data.objects.create(company=company, year=year, employees_number=1)
+        subsector = SubSector.objects.create(
+            name=f'SS{year}', sector=Sector.objects.create(name=f'Sec{year}'))
+        Company_Revenue_Sector.objects.create(company=company, subsector=subsector,
+                                              year=year, revenue=1)
+        asset = Asset.objects.create(name=f'A{year}', latitude=0, longitude=0,
+                                     country=self.country)
+        Ownership.objects.create(asset=asset, company=company, share='1')
+
+    def test_company_detail(self):
+        self.country = _country()
+        company = Company.objects.create(name='Acme')
+        url = reverse('dashboard:company_detail', args=[company.pk])
+        self._company_rows(company, 2020)
+        one = self._queries(url)
+        for year in range(2021, 2026):
+            self._company_rows(company, year)
+        self.assertEqual(self._queries(url), one)
+
+    def test_country_detail(self):
+        country = _country()
+        url = reverse('dashboard:country_detail', args=[country.pk])
+        SubnationalRegion.objects.create(name='R0', country=country)
+        one = self._queries(url)
+        for index in range(1, 6):
+            SubnationalRegion.objects.create(name=f'R{index}', country=country)
+        self.assertEqual(self._queries(url), one)
+
+    def test_sector_detail(self):
+        sector = Sector.objects.create(name='Agri')
+        url = reverse('dashboard:sector_detail', args=[sector.pk])
+        SubSector.objects.create(name='S0', sector=sector)
+        one = self._queries(url)
+        for index in range(1, 6):
+            SubSector.objects.create(name=f'S{index}', sector=sector)
+        self.assertEqual(self._queries(url), one)
