@@ -1141,3 +1141,32 @@
 .cdash-field--check .cdash-label {
   order: 2;
 }
+
+.edition-deps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.edition-deps .cdash-dep {
+  font-size: 12px;
+}
+
+.edition-deps dd {
+  margin: 0;
+}
+
+.edition-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.edition-links a {
+  color: var(--color-primary);
+  text-decoration: none;
+}

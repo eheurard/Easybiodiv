@@ -10,7 +10,8 @@ from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import gettext, ngettext
 
-from .models import Country, SubnationalRegion
+from .forms_commodities import DEPENDENCY_LABELS, DEPENDENCY_ORDER
+from .models import Country, Sector, SectorCreditProfile, SubnationalRegion, SubSector
 
 
 class EditionFormMixin:
@@ -157,4 +158,95 @@ class BaseRegionFormSet(BaseInlineFormSet):
 
 RegionFormSet = inlineformset_factory(
     Country, SubnationalRegion, form=RegionForm, formset=BaseRegionFormSet,
+    extra=1, can_delete=True)
+
+
+# ── Secteur ───────────────────────────────────────────────────────────────────
+
+class SectorForm(EditionModelForm):
+    class Meta:
+        model = Sector
+        fields = ('name', 'NACE_code')
+        labels = {'name': _l('Nom'), 'NACE_code': _l('Code NACE')}
+
+
+SCALE_HELP = _l(
+    "Échelle et unité non documentées à ce jour : vérifier le glossaire métier avant de "
+    "saisir une valeur.")
+
+
+class SectorCreditForm(EditionModelForm):
+    class Meta:
+        model = SectorCreditProfile
+        fields = ('pd_baseline', 'ebitda_margin', 'ebitda_volatility', 'carbon_pass_through',
+                  'source', 'reference')
+        labels = {
+            'pd_baseline': _l('Probabilité de défaut de référence'),
+            'ebitda_margin': _l("Marge d'EBITDA"),
+            'ebitda_volatility': _l("Volatilité de l'EBITDA"),
+            'carbon_pass_through': _l('Répercussion du coût carbone'),
+            'source': _l('Source'),
+            'reference': _l('Référence'),
+        }
+        help_texts = {
+            'pd_baseline': _l('Valeur par défaut du secteur, surchargeable dans le stress test.'),
+            'ebitda_margin': _l('Valeur par défaut du secteur, surchargeable dans le stress test.'),
+            'ebitda_volatility': SCALE_HELP,
+            'carbon_pass_through': SCALE_HELP,
+        }
+
+
+# Champs de dépendance d'un sous-secteur → libellé court de colonne.
+SUBSECTOR_DEPENDENCIES = {
+    'Water_dependency': _l('Eau'),
+    'Pollination_dependency': _l('Pollinisation'),
+    'Soil_quality_dependency': _l('Qualité des sols'),
+    'Carbon_Sequestration': _l('Séquestration carbone'),
+    'Water_purification_dependency': _l("Épuration de l'eau"),
+    'Pest_control_dependency': _l('Contrôle des ravageurs'),
+}
+DEPENDENCY_CHOICES = [(code, DEPENDENCY_LABELS[code]) for code in DEPENDENCY_ORDER]
+
+
+class SubSectorForm(EditionModelForm):
+    class Meta:
+        model = SubSector
+        fields = ('name', 'NACE_code') + tuple(SUBSECTOR_DEPENDENCIES)
+        labels = {'name': _l('Nom'), 'NACE_code': _l('Code NACE'), **SUBSECTOR_DEPENDENCIES}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in SUBSECTOR_DEPENDENCIES:
+            self.fields[name].choices = DEPENDENCY_CHOICES
+
+    def dependency_levels(self):
+        """Dépendances de l'instance pour la lecture : `[(libellé, valeur, cran 1–5)]`."""
+        levels = []
+        for name, label in SUBSECTOR_DEPENDENCIES.items():
+            code = getattr(self.instance, name)
+            rank = DEPENDENCY_ORDER.index(code) + 1 if code in DEPENDENCY_ORDER else 0
+            levels.append((label, DEPENDENCY_LABELS.get(code, code), rank))
+        return levels
+
+
+class BaseSubSectorFormSet(BaseInlineFormSet):
+    def get_queryset(self):
+        return super().get_queryset().order_by('name').annotate(
+            revenue_count=Count('company_revenue_sector'))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for form in self.initial_forms:
+            subsector = form.instance
+            form.delete_confirm = ngettext(
+                "Supprimer « %(name)s » ? %(n)s ligne de chiffre d'affaires par "
+                'sous-secteur sera supprimée aussi.',
+                "Supprimer « %(name)s » ? %(n)s lignes de chiffre d'affaires par "
+                'sous-secteur seront supprimées aussi.',
+                subsector.revenue_count) % {'name': subsector.name,
+                                            'n': subsector.revenue_count}
+
+
+SubSectorFormSet = inlineformset_factory(
+    Sector, SubSector, form=SubSectorForm, formset=BaseSubSectorFormSet,
     extra=1, can_delete=True)

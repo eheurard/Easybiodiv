@@ -1,0 +1,27 @@
+{% extends "dashboard/edition/detail_base.html" %}
+{% load i18n %}
+
+{% block side %}
+{% include "dashboard/edition/_card.html" with card=cards.identite %}
+{% include "dashboard/edition/_card.html" with card=cards.credit %}
+{% endblock %}
+
+{% block main %}
+{% include "dashboard/edition/_card.html" with card=cards.sous_secteurs %}
+
+<section class="cdash-card" aria-labelledby="sector-companies-title">
+  <div class="cdash-card__head">
+    <h2 class="cdash-card__title" id="sector-companies-title">{% translate "Entreprises rattachées" %}</h2>
+    <span class="cdash-meta">{% translate "Chiffre d'affaires sur un sous-secteur, saisi sur la fiche entreprise." %}</span>
+  </div>
+  <div class="cdash-card__body">
+    {% if companies %}
+    <ul class="edition-links">
+      {% for company in companies %}<li><a href="{% url 'dashboard:company_detail' company.pk %}">{{ company.name }}</a></li>{% endfor %}
+    </ul>
+    {% else %}
+    <p class="cdash-empty">{% translate "Aucune entreprise rattachée." %}</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

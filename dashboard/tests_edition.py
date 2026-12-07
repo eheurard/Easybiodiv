@@ -6,8 +6,8 @@ from django.urls import reverse
 
 from .edition_cards import display_value
 from .models import (
-    Asset, CharacterizationFactor, Commodity, Country, ImpactCategory, ImpactMethod,
-    SubnationalRegion,
+    Asset, CharacterizationFactor, Commodity, Company, Company_Revenue_Sector, Country,
+    ImpactCategory, ImpactMethod, Sector, SectorCreditProfile, SubnationalRegion, SubSector,
 )
 from .testing import formset_data
 
@@ -217,3 +217,82 @@ class CountryRegionTests(TestCase):
         self.assertContains(response, 'Usine')
         self.assertContains(response, reverse('dashboard:asset_detail', args=[self.usine.pk]))
         self.assertContains(response, reverse('dashboard:asset_list') + f'?pays={self.fr.pk}')
+
+
+DEPENDENCIES = ('Water_dependency', 'Pollination_dependency', 'Soil_quality_dependency',
+                'Carbon_Sequestration', 'Water_purification_dependency',
+                'Pest_control_dependency')
+
+
+class SectorSheetTests(TestCase):
+    def setUp(self):
+        self.creator, self.subscriber = _users()
+        self.sector = Sector.objects.create(name='Agriculture', NACE_code='A')
+        self.cereals = SubSector.objects.create(name='Céréales', sector=self.sector)
+        SubSector.objects.create(name='Élevage', sector=self.sector)
+        self.acme = Company.objects.create(name='Acme')
+        Company_Revenue_Sector.objects.create(company=self.acme, subsector=self.cereals,
+                                              year=2024, revenue=10)
+        self.detail = reverse('dashboard:sector_detail', args=[self.sector.pk])
+        self.client.force_login(self.creator)
+
+    def _card(self, key):
+        return reverse('dashboard:sector_card', args=[self.sector.pk, key])
+
+    def _credit(self, pd='0,02'):
+        return {'pd_baseline': pd, 'ebitda_margin': '0.1', 'ebitda_volatility': '0.2',
+                'carbon_pass_through': '0.3', 'source': 'NGFS', 'reference': ''}
+
+    def _subsector_row(self, subsector, **extra):
+        row = {'id': subsector.pk, 'name': subsector.name, 'NACE_code': ''}
+        row.update({name: 'VL' for name in DEPENDENCIES})
+        row.update(extra)
+        return row
+
+    def test_list_columns(self):
+        response = self.client.get(reverse('dashboard:sector_list'))
+        self.assertContains(response, 'Agriculture')
+        row = response.context['rows'][0]
+        self.assertEqual((row.subsector_count, row.has_credit), (2, False))
+
+    def test_credit_profile_created_on_first_save(self):
+        self.assertContains(self.client.get(self.detail), 'Aucun profil de crédit')
+        response = self.client.post(self._card('credit'), self._credit())
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(SectorCreditProfile.objects.get(sector=self.sector).pd_baseline, 0.02)
+
+    def test_credit_profile_updated_not_duplicated(self):
+        self.client.post(self._card('credit'), self._credit())
+        self.client.post(self._card('credit'), self._credit('0,05'))
+        self.assertEqual(SectorCreditProfile.objects.count(), 1)
+        self.assertEqual(SectorCreditProfile.objects.get().pd_baseline, 0.05)
+
+    def test_subsector_dependencies_saved(self):
+        other = self.sector.subsector_set.exclude(pk=self.cereals.pk).get()
+        response = self.client.post(self._card('sous-secteurs'), formset_data('subsectors', [
+            self._subsector_row(self.cereals, Water_dependency='H'),
+            self._subsector_row(other)], initial=2))
+        self.assertEqual(response.status_code, 302)
+        self.cereals.refresh_from_db()
+        self.assertEqual(self.cereals.Water_dependency, 'H')
+
+    def test_subsector_invalid_choice_reopens(self):
+        response = self.client.post(self._card('sous-secteurs'), formset_data('subsectors', [
+            self._subsector_row(self.cereals, Water_dependency='XX')], initial=1))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-editing="true"')
+
+    def test_subsector_delete_confirmation_counts_revenues(self):
+        self.assertContains(self.client.get(self.detail), '1 ligne de chiffre')
+
+    def test_linked_companies_listed(self):
+        response = self.client.get(self.detail)
+        self.assertContains(response, reverse('dashboard:company_detail', args=[self.acme.pk]))
+
+    def test_create_sector(self):
+        url = reverse('dashboard:sector_create')
+        response = self.client.post(url, {'name': 'Mines', 'NACE_code': 'B'})
+        mines = Sector.objects.get(name='Mines')
+        self.assertRedirects(response, reverse('dashboard:sector_detail', args=[mines.pk]),
+                             fetch_redirect_response=False)
+        self.assertEqual(self.client.post(url, {'name': ''}).status_code, 200)

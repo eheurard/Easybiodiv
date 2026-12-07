@@ -3,11 +3,15 @@
 {% include "dashboard/edition/_card_open.html" %}
     <div class="cdash-card__body">
       {% if card.can_edit and form.non_field_errors %}<p class="commodity-error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+      {% if form.empty_message and not form.instance.pk %}
+      <p class="cdash-empty" data-read-only>{{ form.empty_message }}</p>
+      {% else %}
       <dl class="cdash-dl" data-read-only>
         {% for row in card.read %}
         <div><dt class="cdash-label">{{ row.label }}</dt><dd>{{ row.value|linebreaksbr }}</dd></div>
         {% endfor %}
       </dl>
+      {% endif %}
       {% if card.can_edit %}
       <div class="cdash-fields" data-edit-only>
         {% for field in form.visible_fields %}

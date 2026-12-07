@@ -2,7 +2,8 @@ from django.urls import path, re_path
 from django.views.generic import RedirectView
 
 from . import (
-    views, views_commodities, views_edit_countries, views_edition, views_flow_map,
+    views, views_commodities, views_edit_countries, views_edit_sectors, views_edition,
+    views_flow_map,
 )
 
 app_name = 'dashboard'
@@ -66,8 +67,13 @@ urlpatterns = [
          views_commodities.commodity_modifier_update, name='commodity_modifier_update'),
     path('edition/commodites/<int:pk>/modificateurs/<int:mpk>/supprimer/',
          views_commodities.commodity_modifier_delete, name='commodity_modifier_delete'),
-    path('edition/secteurs/', views_edition.placeholder, name='sector_list'),
-    path('edition/secteurs/<int:pk>/', views_edition.placeholder, name='sector_detail'),
+    path('edition/secteurs/', views_edit_sectors.sector_list, name='sector_list'),
+    path('edition/secteurs/nouveau/', views_edit_sectors.sector_create,
+         name='sector_create'),
+    path('edition/secteurs/<int:pk>/', views_edit_sectors.sector_detail,
+         name='sector_detail'),
+    path('edition/secteurs/<int:pk>/<slug:card>/', views_edit_sectors.sector_card,
+         name='sector_card'),
     path('edition/entreprises/', views_edition.placeholder, name='company_list'),
     path('edition/entreprises/<int:pk>/', views_edition.placeholder, name='company_detail'),
     path('edition/actifs/', views_edition.placeholder, name='asset_list'),

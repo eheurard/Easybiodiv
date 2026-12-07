@@ -1,0 +1,37 @@
+{% load i18n %}{# Carte Sous-secteurs : dépendances en jauge à cinq crans en lecture. #}
+{% with formset=card.form %}
+{% include "dashboard/edition/_card_open.html" %}
+    <div class="edition-scroll" data-read-only>
+      {% if formset.initial_forms %}
+      <table class="cdash-table">
+        <thead><tr>
+          <th scope="col" class="cdash-label">{% translate "Nom" %}</th>
+          <th scope="col" class="cdash-label">{% translate "Code NACE" %}</th>
+          <th scope="col" class="cdash-label">{% translate "Dépendances écosystémiques" %}</th>
+        </tr></thead>
+        <tbody>
+          {% for form in formset.initial_forms %}
+          <tr>
+            <th scope="row" class="cdash-cat">{{ form.instance.name }}</th>
+            <td>{{ form.instance.NACE_code|default:"—" }}</td>
+            <td>
+              <dl class="edition-deps">
+                {% for label, display, rank in form.dependency_levels %}
+                <div class="cdash-dep" title="{{ display }}">
+                  <dt>{{ label }}</dt>
+                  <dd><span class="cdash-dots" aria-hidden="true">{% for i in "12345" %}<i{% if forloop.counter <= rank %} class="on"{% endif %}></i>{% endfor %}</span><span class="visually-hidden">{{ display }}</span></dd>
+                </div>
+                {% endfor %}
+              </dl>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="cdash-card__body"><p class="cdash-empty">{% translate "Aucun sous-secteur." %}</p></div>
+      {% endif %}
+    </div>
+    {% include "dashboard/edition/_table_edit.html" %}
+{% include "dashboard/edition/_card_close.html" %}
+{% endwith %}

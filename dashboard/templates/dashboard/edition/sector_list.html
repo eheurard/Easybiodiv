@@ -1,0 +1,23 @@
+{% extends "dashboard/edition/list_base.html" %}
+{% load i18n %}
+
+{% block list_title %}{% translate "Secteurs" %}{% endblock %}
+{% block heading %}{% translate "Secteurs" %}{% endblock %}
+{% block list_label %}{% translate "Liste des secteurs" %}{% endblock %}
+{% block create_button %}<a class="btn btn--primary" href="{% url 'dashboard:sector_create' %}">{% translate "Nouveau secteur" %}</a>{% endblock %}
+{% block head %}
+<th scope="col">{% translate "Nom" %}</th>
+<th scope="col">{% translate "Code NACE" %}</th>
+<th scope="col" class="commodity-table__num">{% translate "Sous-secteurs" %}</th>
+<th scope="col">{% translate "Profil de crédit" %}</th>
+{% endblock %}
+{% block body %}
+{% for sector in rows %}
+<tr>
+  <th scope="row"><a href="{% url 'dashboard:sector_detail' sector.pk %}">{{ sector.name }}</a></th>
+  <td>{{ sector.NACE_code|default:"—" }}</td>
+  <td class="commodity-table__num">{{ sector.subsector_count }}</td>
+  <td>{% if sector.has_credit %}{% translate "Oui" %}{% else %}{% translate "Non" %}{% endif %}</td>
+</tr>
+{% endfor %}
+{% endblock %}
