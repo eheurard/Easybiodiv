@@ -5,7 +5,11 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .edition_cards import display_value
-from .models import Asset, Commodity, Country, SubnationalRegion
+from .models import (
+    Asset, CharacterizationFactor, Commodity, Country, ImpactCategory, ImpactMethod,
+    SubnationalRegion,
+)
+from .testing import formset_data
 
 
 def _users():
@@ -157,3 +161,59 @@ class DisplayValueTests(TestCase):
         self.assertEqual(display_value(form, 'type'), 'Mine')
         self.assertEqual(display_value(form, 'description'), '—')
         self.assertIn('1', display_value(form, 'risk_flood'))
+
+
+class CountryRegionTests(TestCase):
+    def setUp(self):
+        self.creator, _subscriber = _users()
+        self.fr = _country()
+        self.idf = SubnationalRegion.objects.create(name='IDF', country=self.fr)
+        self.bzh = SubnationalRegion.objects.create(name='Bretagne', country=self.fr)
+        self.usine = Asset.objects.create(name='Usine', latitude=48.8, longitude=2.3,
+                                          country=self.fr, subnational_region=self.idf)
+        self.url = reverse('dashboard:country_card', args=[self.fr.pk, 'regions'])
+        self.client.force_login(self.creator)
+
+    def _row(self, region, **extra):
+        row = {'id': region.pk, 'name': region.name, 'restoration_cost_m2': '0',
+               'Mean_X': '0', 'Mean_Y': '0'}
+        row.update(extra)
+        return row
+
+    def test_add_and_rename_regions(self):
+        response = self.client.post(self.url, formset_data('regions', [
+            self._row(self.idf, name='Île-de-France'), self._row(self.bzh),
+            {'name': 'Corse', 'restoration_cost_m2': '2,5', 'Mean_X': '9', 'Mean_Y': '42'},
+        ], initial=2))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(sorted(self.fr.subnationalregion_set.values_list('name', flat=True)),
+                         ['Bretagne', 'Corse', 'Île-de-France'])
+
+    def test_delete_region_without_assets(self):
+        method = ImpactMethod.objects.create(name='M')
+        category = ImpactCategory.objects.create(method=method, key='k', name='k')
+        CharacterizationFactor.objects.create(category=category, value=1, region=self.bzh,
+                                              commodity=Commodity.objects.create(name='Blé'))
+        response = self.client.post(self.url, formset_data('regions', [
+            self._row(self.idf), self._row(self.bzh, DELETE='on')], initial=2))
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(SubnationalRegion.objects.filter(pk=self.bzh.pk).exists())
+        self.assertFalse(CharacterizationFactor.objects.exists())
+
+    def test_delete_region_with_asset_refused(self):
+        response = self.client.post(self.url, formset_data('regions', [
+            self._row(self.idf, DELETE='on'), self._row(self.bzh)], initial=2))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(SubnationalRegion.objects.filter(pk=self.idf.pk).exists())
+        self.assertTrue(Asset.objects.filter(pk=self.usine.pk).exists())
+        self.assertContains(response, 'rattachez-les ailleurs')
+
+    def test_delete_checkbox_carries_confirmation(self):
+        response = self.client.get(reverse('dashboard:country_detail', args=[self.fr.pk]))
+        self.assertContains(response, 'data-confirm=')
+
+    def test_country_assets_listed(self):
+        response = self.client.get(reverse('dashboard:country_detail', args=[self.fr.pk]))
+        self.assertContains(response, 'Usine')
+        self.assertContains(response, reverse('dashboard:asset_detail', args=[self.usine.pk]))
+        self.assertContains(response, reverse('dashboard:asset_list') + f'?pays={self.fr.pk}')

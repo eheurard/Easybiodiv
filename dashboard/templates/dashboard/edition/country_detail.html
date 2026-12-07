@@ -1,4 +1,5 @@
 {% extends "dashboard/edition/detail_base.html" %}
+{% load i18n %}
 
 {% block side %}
 {% include "dashboard/edition/_card.html" with card=cards.identite %}
@@ -8,4 +9,34 @@
 
 {% block main %}
 {% include "dashboard/edition/_card.html" with card=cards.pertes %}
+{% include "dashboard/edition/_card.html" with card=cards.regions %}
+
+<section class="cdash-card" aria-labelledby="country-assets-title">
+  <div class="cdash-card__head">
+    <h2 class="cdash-card__title" id="country-assets-title">{% translate "Actifs du pays" %}</h2>
+    {% if asset_count %}<a class="cdash-meta" href="{% url 'dashboard:asset_list' %}?pays={{ country.pk }}">{% blocktranslate count n=asset_count %}Voir l'actif{% plural %}Voir les {{ n }} actifs{% endblocktranslate %}</a>{% endif %}
+  </div>
+  {% if assets %}
+  <div class="edition-scroll">
+    <table class="cdash-table">
+      <thead><tr>
+        <th scope="col" class="cdash-label">{% translate "Nom" %}</th>
+        <th scope="col" class="cdash-label">{% translate "Type" %}</th>
+        <th scope="col" class="cdash-label">{% translate "Région" %}</th>
+      </tr></thead>
+      <tbody>
+        {% for asset in assets %}
+        <tr>
+          <td><a href="{% url 'dashboard:asset_detail' asset.pk %}">{{ asset.name }}</a></td>
+          <td>{{ asset.get_type_display }}</td>
+          <td>{{ asset.subnational_region.name|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="cdash-card__body"><p class="cdash-empty">{% translate "Aucun actif dans ce pays." %}</p></div>
+  {% endif %}
+</section>
 {% endblock %}

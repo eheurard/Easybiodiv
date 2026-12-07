@@ -10,9 +10,11 @@ from .decorators import creator_required
 from .edition_cards import EditCard, can_edit, card_contexts, card_post
 from .forms_edition import (
     CountryCreateForm, CountryGovernanceForm, CountryIdentityForm, CountryLossForm,
-    CountryRestorationForm,
+    CountryRestorationForm, RegionFormSet,
 )
-from .models import Country
+from .models import Asset, Country
+
+ASSET_PREVIEW = 20
 
 CARDS = {card.key: card for card in (
     EditCard('identite', _l('Identité'), 'fields',
@@ -23,15 +25,21 @@ CARDS = {card.key: card for card in (
              lambda country, data: CountryRestorationForm(data, instance=country)),
     EditCard('pertes', _l('Pertes de biodiversité'), 'fields',
              lambda country, data: CountryLossForm(data, instance=country)),
+    EditCard('regions', _l('Régions infranationales'), 'table',
+             lambda country, data: RegionFormSet(data, instance=country, prefix='regions')),
 )}
 
 
 def _render_detail(request, country, failed=None):
+    assets = (Asset.objects.filter(country=country).select_related('subnational_region')
+              .order_by('name'))
     return render(request, 'dashboard/edition/country_detail.html', {
         'country': country, 'object_name': country.name, 'list_label': _l('Pays'),
         'list_url': reverse('dashboard:country_list'),
         'cards': card_contexts(request, country, CARDS, 'dashboard:country_card', failed),
         'can_edit': can_edit(request.user),
+        'assets': assets[:ASSET_PREVIEW],
+        'asset_count': assets.count(),
     })
 
 
