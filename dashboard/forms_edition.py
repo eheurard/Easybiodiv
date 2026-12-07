@@ -12,9 +12,9 @@ from django.utils.translation import gettext, ngettext
 
 from .forms_commodities import DEPENDENCY_LABELS, DEPENDENCY_ORDER, format_factor
 from .models import (
-    Company, Company_Policy, Company_Revenue, Company_Revenue_Sector, Country, Currency,
-    ESG_data, FlowScope, Policy_Level, Sector, SectorCreditProfile, SubnationalRegion,
-    SubSector,
+    Asset, Company, Company_Policy, Company_Revenue, Company_Revenue_Sector, Country,
+    Currency, ESG_data, FlowScope, Ownership, Policy_Level, Sector, SectorCreditProfile,
+    SubnationalRegion, SubSector,
 )
 from .services.company_emissions import raw_emissions
 
@@ -478,3 +478,73 @@ class EmissionGridForm(EditionFormMixin, forms.Form):
             values.setdefault(year, {scope.value: None for scope in EMISSION_SCOPES})
         cleaned['values'] = values
         return cleaned
+
+
+# ── Détentions (fiches entreprise et actif) ───────────────────────────────────
+
+OWNERSHIP_LABELS = {
+    'asset': _l('Actif'), 'company': _l('Entreprise'), 'share': _l('Part (0–1)'),
+    'start_year': _l('Année de début'), 'end_year': _l('Année de fin'),
+    'description': _l('Description'),
+}
+
+
+class OwnershipRowForm(EditionModelForm):
+    """Ligne de détention. `Ownership.clean()` est reporté à `save_ownerships` : la
+    valider ici comparerait la ligne à une base où les suppressions du même envoi
+    n'ont pas encore eu lieu."""
+
+    def __init__(self, *args, party_choices=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        party = 'asset' if 'asset' in self.fields else 'company'
+        if party_choices is not None:
+            self.fields[party].choices = party_choices
+
+    def _post_clean(self):
+        self.instance.clean = lambda: None
+        try:
+            super()._post_clean()
+        finally:
+            del self.instance.clean
+
+    def display_share(self):
+        return self.instance.share_label if self.instance.share is not None else ''
+
+
+class CompanyOwnershipForm(OwnershipRowForm):
+    class Meta:
+        model = Ownership
+        fields = ('asset', 'share', 'start_year', 'end_year', 'description')
+        labels = OWNERSHIP_LABELS
+        widgets = {'description': forms.Textarea(attrs={'rows': 1})}
+
+
+class AssetOwnershipForm(OwnershipRowForm):
+    class Meta:
+        model = Ownership
+        fields = ('company', 'share', 'start_year', 'end_year', 'description')
+        labels = OWNERSHIP_LABELS
+        widgets = {'description': forms.Textarea(attrs={'rows': 1})}
+
+
+class OwnershipInlineFormSet(BaseInlineFormSet):
+    def get_queryset(self):
+        return super().get_queryset().select_related('asset', 'company').order_by(
+            'start_year', 'pk')
+
+
+CompanyOwnershipFormSet = inlineformset_factory(
+    Company, Ownership, form=CompanyOwnershipForm, formset=OwnershipInlineFormSet,
+    extra=1, can_delete=True)
+AssetOwnershipFormSet = inlineformset_factory(
+    Asset, Ownership, form=AssetOwnershipForm, formset=OwnershipInlineFormSet,
+    extra=1, can_delete=True)
+
+
+def asset_choices():
+    assets = Asset.objects.select_related('country').order_by('name')
+    return [('', '—')] + [(a.pk, f'{a.name} ({a.country.name})') for a in assets]
+
+
+def company_choices():
+    return [('', '—')] + list(Company.objects.order_by('name').values_list('pk', 'name'))

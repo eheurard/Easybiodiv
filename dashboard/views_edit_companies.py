@@ -9,11 +9,13 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from .decorators import creator_required
 from .edition_cards import EditCard, can_edit, card_contexts, card_post
 from .forms_edition import (
-    CompanyForm, EmissionGridForm, EmployeeFormSet, PolicyFormSet, RevenueFormSet,
-    SubsectorRevenueFormSet, currency_codes, policy_level_choices, subsector_choices,
+    CompanyForm, CompanyOwnershipFormSet, EmissionGridForm, EmployeeFormSet, PolicyFormSet,
+    RevenueFormSet, SubsectorRevenueFormSet, asset_choices, currency_codes,
+    policy_level_choices, subsector_choices,
 )
 from .models import Company
 from .services.company_emissions import save_emissions
+from .services.ownerships import save_ownerships
 
 
 def _revenues(company, data):
@@ -24,6 +26,11 @@ def _revenues(company, data):
 def _policies(company, data):
     return PolicyFormSet(data, instance=company, prefix='policies',
                          form_kwargs={'level_choices': policy_level_choices()})
+
+
+def _ownerships(company, data):
+    return CompanyOwnershipFormSet(data, instance=company, prefix='ownerships',
+                                   form_kwargs={'party_choices': asset_choices()})
 
 
 def _subsector_revenues(company, data):
@@ -46,6 +53,9 @@ CARDS = {card.key: card for card in (
              save=lambda form, company, user: save_emissions(
                  company, form.cleaned_data['values'], user),
              template='dashboard/edition/_emissions_card.html'),
+    EditCard('actifs', _l('Actifs détenus'), 'table', _ownerships,
+             save=lambda formset, company, user: save_ownerships(formset, user),
+             template='dashboard/edition/_ownerships_card.html'),
 )}
 
 

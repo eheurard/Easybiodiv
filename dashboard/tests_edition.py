@@ -479,3 +479,72 @@ class CompanyEmissionTests(TestCase):
         response = self.client.get(reverse('dashboard:company_detail', args=[self.acme.pk]))
         self.assertContains(response, 'id="card-emissions"')
         self.assertContains(response, 'Scope 1+2+3')
+
+
+class OwnershipCardTests(TestCase):
+    def setUp(self):
+        self.creator, _subscriber = _users()
+        self.acme = Company.objects.create(name='Acme')
+        self.other = Company.objects.create(name='Beta')
+        self.usine = Asset.objects.create(name='Usine', latitude=1, longitude=1,
+                                          country=_country())
+        self.url = reverse('dashboard:company_card', args=[self.acme.pk, 'actifs'])
+        self.client.force_login(self.creator)
+
+    def _row(self, share='1', start='2020', end='', **extra):
+        row = {'asset': self.usine.pk, 'share': share, 'start_year': start, 'end_year': end,
+               'description': ''}
+        row.update(extra)
+        return row
+
+    def test_add_ownership(self):
+        response = self.client.post(self.url, formset_data('ownerships', [self._row('0,5')]))
+        self.assertEqual(response.status_code, 302)
+        ownership = Ownership.objects.get()
+        self.assertEqual((str(ownership.share), ownership.created_by), ('0.5000', self.creator))
+
+    def test_delete_and_recreate_same_period_in_one_post(self):
+        old = Ownership.objects.create(asset=self.usine, company=self.acme, share='1',
+                                       start_year=2020)
+        response = self.client.post(self.url, formset_data('ownerships', [
+            self._row(id=old.pk, DELETE='on'), self._row()], initial=1))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Ownership.objects.count(), 1)
+        self.assertNotEqual(Ownership.objects.get().pk, old.pk)
+
+    def test_two_new_overlapping_rows_rejected(self):
+        response = self.client.post(self.url, formset_data('ownerships', [
+            self._row('0,5'), self._row('0,5')]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'chevauche')
+        self.assertFalse(Ownership.objects.exists())
+
+    def test_share_overflow_with_other_company_rejected(self):
+        Ownership.objects.create(asset=self.usine, company=self.other, share='0.7')
+        response = self.client.post(self.url, formset_data('ownerships', [self._row('0,5')]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'dépasse 100')
+        self.assertEqual(Ownership.objects.count(), 1)
+
+    def test_rejected_delete_is_rolled_back(self):
+        old = Ownership.objects.create(asset=self.usine, company=self.acme, share='1',
+                                       start_year=2010, end_year=2015)
+        Ownership.objects.create(asset=self.usine, company=self.other, share='0.7')
+        response = self.client.post(self.url, formset_data('ownerships', [
+            self._row(id=old.pk, start='2010', end='2015', DELETE='on'), self._row('0,5')],
+            initial=1))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(Ownership.objects.filter(pk=old.pk).exists())
+        self.assertContains(response, f'value="{old.pk}"')
+
+    def test_years_order_rejected(self):
+        response = self.client.post(self.url, formset_data('ownerships', [
+            self._row(start='2025', end='2020')]))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Ownership.objects.exists())
+
+    def test_read_shows_share_label_and_asset_link(self):
+        Ownership.objects.create(asset=self.usine, company=self.acme, share='0.75')
+        response = self.client.get(reverse('dashboard:company_detail', args=[self.acme.pk]))
+        self.assertContains(response, '75%')
+        self.assertContains(response, reverse('dashboard:asset_detail', args=[self.usine.pk]))
