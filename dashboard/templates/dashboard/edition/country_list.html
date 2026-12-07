@@ -1,0 +1,21 @@
+{% extends "dashboard/edition/list_base.html" %}
+{% load i18n %}
+
+{% block list_title %}{% translate "Pays" %}{% endblock %}
+{% block heading %}{% translate "Pays" %}{% endblock %}
+{% block list_label %}{% translate "Liste des pays" %}{% endblock %}
+{% block create_button %}<a class="btn btn--primary" href="{% url 'dashboard:country_create' %}">{% translate "Nouveau pays" %}</a>{% endblock %}
+{% block head %}
+<th scope="col">{% translate "Nom" %}</th>
+<th scope="col" class="commodity-table__num">{% translate "Régions" %}</th>
+<th scope="col" class="commodity-table__num">{% translate "Actifs" %}</th>
+{% endblock %}
+{% block body %}
+{% for country in rows %}
+<tr>
+  <th scope="row"><a href="{% url 'dashboard:country_detail' country.pk %}">{{ country.name }}</a></th>
+  <td class="commodity-table__num">{{ country.region_count }}</td>
+  <td class="commodity-table__num">{{ country.asset_count }}</td>
+</tr>
+{% endfor %}
+{% endblock %}

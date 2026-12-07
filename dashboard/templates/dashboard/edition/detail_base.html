@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static i18n %}
+{# Fiche d'une entité de la page Édition : fil d'Ariane, colonne gauche, colonne droite. #}
+
+{% block title %}{{ object_name }} — {{ list_label }} — Easybiodiv{% endblock %}
+{% block nav_edition %}active{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/edition.css' %}">{% block detail_css %}{% endblock %}{% endblock %}
+{% block header_left %}<span class="commodity-header-title">{% translate "Édition" %}</span>{% endblock %}
+
+{% block content %}
+<div class="cdash">
+  <div class="cdash-crumbs">
+    <a href="{% url 'dashboard:edition' %}">{% translate "Édition" %}</a>
+    <span aria-hidden="true">›</span>
+    <a href="{{ list_url }}">{{ list_label }}</a>
+    <span aria-hidden="true">›</span>
+    <h1 class="cdash-crumbs__current">{{ object_name }}</h1>
+  </div>
+
+  <div class="cdash-grid">
+    <aside class="cdash-side">{% block side %}{% endblock %}</aside>
+    <div class="cdash-main">{% block main %}{% endblock %}</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'dashboard/js/edition.js' %}" defer></script>
+{% block detail_js %}{% endblock %}
+{% endblock %}

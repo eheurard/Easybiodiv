@@ -1,0 +1,49 @@
+{% load i18n %}{# Carte de tableau : un formset, une ligne par objet, ligne vide d'ajout. #}
+{% with formset=card.form %}
+{% include "dashboard/edition/_card_open.html" %}
+    <div class="edition-scroll" data-read-only>
+      <table class="cdash-table">
+        <thead><tr>{% for header in card.read.headers %}<th scope="col" class="cdash-label">{{ header }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in card.read.rows %}
+          <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+          {% empty %}
+          <tr><td class="cdash-empty" colspan="{{ card.read.headers|length }}">{% translate "Aucune ligne." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if card.can_edit %}
+    <div class="edition-scroll" data-edit-only>
+      {{ formset.management_form }}
+      {% if formset.non_form_errors %}<p class="commodity-error edition-table-error" role="alert">{{ formset.non_form_errors|join:" " }}</p>{% endif %}
+      <table class="cdash-table edition-table">
+        <thead><tr>
+          {% for field in formset.empty_form.visible_fields %}{% if field.name != 'DELETE' %}<th scope="col" class="cdash-label">{{ field.label }}</th>{% endif %}{% endfor %}
+          <th scope="col"><span class="visually-hidden">{% translate "Supprimer" %}</span></th>
+        </tr></thead>
+        <tbody>
+          {% for form in formset %}
+          {% if form.non_field_errors %}<tr><td colspan="99"><p class="commodity-error" role="alert">{{ form.non_field_errors|join:" " }}</p></td></tr>{% endif %}
+          <tr{% if not form.instance.pk %} class="edition-table__new"{% endif %}>
+            {% for field in form.visible_fields %}{% if field.name != 'DELETE' %}
+            <td>
+              <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}<p class="commodity-error" role="alert">{{ error }}</p>{% endfor %}
+            </td>
+            {% endif %}{% endfor %}
+            <td class="edition-table__remove">
+              {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+              {% if form.instance.pk %}
+              <label class="cdash-remove"><input type="checkbox" name="{{ form.DELETE.html_name }}" id="{{ form.DELETE.id_for_label }}"{% if form.DELETE.value %} checked{% endif %}{% if form.delete_confirm %} data-confirm="{{ form.delete_confirm }}"{% endif %}> {% translate "Supprimer" %}</label>
+              {% else %}<span class="cdash-meta">{% translate "Nouvelle ligne" %}</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+{% include "dashboard/edition/_card_close.html" %}
+{% endwith %}

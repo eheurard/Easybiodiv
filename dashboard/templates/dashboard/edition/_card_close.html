@@ -1,0 +1,9 @@
+{% load i18n %}{# Fermeture commune d'une carte : barre Annuler / Enregistrer. #}
+  {% if card.can_edit %}
+    <div class="cdash-card__foot" data-edit-only>
+      <button type="button" class="btn btn--secondary" data-edit-cancel>{% translate "Annuler" %}</button>
+      <button type="submit" class="btn btn--primary">{% translate "Enregistrer" %}</button>
+    </div>
+  </form>
+  {% endif %}
+</section>

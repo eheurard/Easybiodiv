@@ -1,9 +1,11 @@
 """Page Édition : onglets, listes et fiches éditables (spec 2026-12-07)."""
+from django import forms
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Commodity
+from .edition_cards import display_value
+from .models import Asset, Commodity, Country, SubnationalRegion
 
 
 def _users():
@@ -51,3 +53,107 @@ class EditionShellTests(TestCase):
             reverse('dashboard:commodity_detail', args=[self.soy.pk])).content.decode()
         self.assertIn('dashboard/css/edition.css', html)
         self.assertIn('dashboard/js/edition.js', html)
+
+
+def _country(name='France', **extra):
+    return Country.objects.create(name=name, water_ownership='Public',
+                                  land_ownership='Mixte', **extra)
+
+
+class CountrySheetTests(TestCase):
+    def setUp(self):
+        self.creator, self.subscriber = _users()
+        self.fr = _country()
+        _country('Espagne')
+        self.idf = SubnationalRegion.objects.create(name='IDF', country=self.fr)
+        self.usine = Asset.objects.create(name='Usine', latitude=48.8, longitude=2.3,
+                                          country=self.fr, subnational_region=self.idf)
+        self.detail = reverse('dashboard:country_detail', args=[self.fr.pk])
+
+    def _card(self, key):
+        return reverse('dashboard:country_card', args=[self.fr.pk, key])
+
+    def _losses(self, agriculture):
+        return {'biodiversity_loss_agriculture': agriculture,
+                'biodiversity_loss_urbanization': '0', 'biodiversity_loss_mining': '3'}
+
+    def test_list_requires_login(self):
+        response = self.client.get(reverse('dashboard:country_list'))
+        self.assertEqual(response.status_code, 302)
+
+    def test_list_shows_counts_and_filters(self):
+        self.client.force_login(self.subscriber)
+        response = self.client.get(reverse('dashboard:country_list'), {'q': 'fra'})
+        self.assertContains(response, 'France')
+        self.assertNotContains(response, 'Espagne')
+        rows = response.context['rows']
+        self.assertEqual((rows[0].region_count, rows[0].asset_count), (1, 1))
+
+    def test_detail_read_only_for_subscriber(self):
+        self.client.force_login(self.subscriber)
+        response = self.client.get(self.detail)
+        self.assertContains(response, 'id="card-gouvernance"')
+        self.assertNotContains(response, 'data-edit-toggle')
+
+    def test_detail_editable_for_creator(self):
+        self.client.force_login(self.creator)
+        self.assertContains(self.client.get(self.detail), 'data-edit-toggle')
+
+    def test_card_post_forbidden_for_subscriber(self):
+        self.client.force_login(self.subscriber)
+        response = self.client.post(self._card('pertes'), self._losses('12'))
+        self.assertEqual(response.status_code, 403)
+        self.fr.refresh_from_db()
+        self.assertEqual(self.fr.biodiversity_loss_agriculture, 0)
+
+    def test_unknown_card_404(self):
+        self.client.force_login(self.creator)
+        self.assertEqual(self.client.post(self._card('nimporte'), {}).status_code, 404)
+
+    def test_creator_updates_losses(self):
+        self.client.force_login(self.creator)
+        response = self.client.post(self._card('pertes'), self._losses('12.5'))
+        self.assertRedirects(response, self.detail + '#card-pertes',
+                             fetch_redirect_response=False)
+        self.fr.refresh_from_db()
+        self.assertEqual(self.fr.biodiversity_loss_agriculture, 12.5)
+
+    def test_invalid_post_reopens_card(self):
+        self.client.force_login(self.creator)
+        response = self.client.post(self._card('pertes'), self._losses('abc'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="card-pertes"')
+        self.assertContains(response, 'data-editing="true"')
+        self.fr.refresh_from_db()
+        self.assertEqual(self.fr.biodiversity_loss_agriculture, 0)
+
+    def test_create_country(self):
+        self.client.force_login(self.creator)
+        url = reverse('dashboard:country_create')
+        data = {'name': 'Italie', 'water_ownership': 'Public', 'land_ownership': 'Mixte'}
+        response = self.client.post(url, data)
+        italy = Country.objects.get(name='Italie')
+        self.assertRedirects(response, reverse('dashboard:country_detail', args=[italy.pk]),
+                             fetch_redirect_response=False)
+        response = self.client.post(url, {**data, 'name': ''})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Country.objects.filter(name='').count(), 0)
+
+    def test_create_forbidden_for_subscriber(self):
+        self.client.force_login(self.subscriber)
+        self.assertEqual(self.client.get(reverse('dashboard:country_create')).status_code, 403)
+
+
+class DisplayValueTests(TestCase):
+    def test_formats(self):
+        class AssetForm(forms.ModelForm):
+            class Meta:
+                model = Asset
+                fields = ('near_sensitive_zone', 'type', 'description', 'risk_flood')
+
+        form = AssetForm(instance=Asset(type='Mine', near_sensitive_zone=True,
+                                        risk_flood=1234.5))
+        self.assertEqual(display_value(form, 'near_sensitive_zone'), 'Oui')
+        self.assertEqual(display_value(form, 'type'), 'Mine')
+        self.assertEqual(display_value(form, 'description'), '—')
+        self.assertIn('1', display_value(form, 'risk_flood'))

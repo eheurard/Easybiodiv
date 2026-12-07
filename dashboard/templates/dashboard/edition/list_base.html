@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static i18n edition %}
+{# Liste d'une entité de la page Édition. Blocs : heading, filters, create_button, head, body, pagination. #}
+
+{% block title %}{% block list_title %}{% endblock %} — Easybiodiv{% endblock %}
+{% block nav_edition %}active{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/edition.css' %}">{% endblock %}
+{% block header_left %}<span class="commodity-header-title">{% translate "Édition" %}</span>{% endblock %}
+
+{% block content %}
+<div class="commodity-page">
+  {% edition_tabs active_tab %}
+  <div class="commodity-toolbar">
+    <h1 class="commodity-title">{% block heading %}{% endblock %}</h1>
+    <form method="get" class="commodity-search" role="search">
+      <label class="form-label" for="edition-q">{% translate "Rechercher" %}</label>
+      <input type="search" id="edition-q" name="q" value="{{ q }}" class="form-input">
+      {% block filters %}{% endblock %}
+      <button type="submit" class="btn btn--secondary">{% translate "Filtrer" %}</button>
+    </form>
+    {% if can_edit %}{% block create_button %}{% endblock %}{% endif %}
+  </div>
+
+  {% if rows %}
+  <div class="card commodity-card commodity-scroll" tabindex="0" role="region"
+       aria-label="{% block list_label %}{% endblock %}">
+    <table class="commodity-table">
+      <thead><tr>{% block head %}{% endblock %}</tr></thead>
+      <tbody>{% block body %}{% endblock %}</tbody>
+    </table>
+  </div>
+  {% block pagination %}{% endblock %}
+  {% else %}
+  <p class="commodity-empty">{% translate "Aucun résultat." %}</p>
+  {% endif %}
+</div>
+{% endblock %}

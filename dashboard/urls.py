@@ -1,7 +1,9 @@
 from django.urls import path, re_path
 from django.views.generic import RedirectView
 
-from . import views, views_commodities, views_edition, views_flow_map
+from . import (
+    views, views_commodities, views_edit_countries, views_edition, views_flow_map,
+)
 
 app_name = 'dashboard'
 
@@ -70,8 +72,13 @@ urlpatterns = [
     path('edition/entreprises/<int:pk>/', views_edition.placeholder, name='company_detail'),
     path('edition/actifs/', views_edition.placeholder, name='asset_list'),
     path('edition/actifs/<int:pk>/', views_edition.placeholder, name='asset_detail'),
-    path('edition/pays/', views_edition.placeholder, name='country_list'),
-    path('edition/pays/<int:pk>/', views_edition.placeholder, name='country_detail'),
+    path('edition/pays/', views_edit_countries.country_list, name='country_list'),
+    path('edition/pays/nouveau/', views_edit_countries.country_create,
+         name='country_create'),
+    path('edition/pays/<int:pk>/', views_edit_countries.country_detail,
+         name='country_detail'),
+    path('edition/pays/<int:pk>/<slug:card>/', views_edit_countries.country_card,
+         name='country_card'),
     path('flux/', views_flow_map.flow_map, name='flow_map'),
     path('api/flow-map/<int:company_pk>/', views_flow_map.flow_map_data,
          name='flow_map_data'),

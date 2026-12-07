@@ -1,0 +1,26 @@
+{% load i18n %}{# Carte de champs : liste de valeurs en lecture, champs en édition. #}
+{% with form=card.form %}
+{% include "dashboard/edition/_card_open.html" %}
+    <div class="cdash-card__body">
+      {% if card.can_edit and form.non_field_errors %}<p class="commodity-error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+      <dl class="cdash-dl" data-read-only>
+        {% for row in card.read %}
+        <div><dt class="cdash-label">{{ row.label }}</dt><dd>{{ row.value|linebreaksbr }}</dd></div>
+        {% endfor %}
+      </dl>
+      {% if card.can_edit %}
+      <div class="cdash-fields" data-edit-only>
+        {% for field in form.visible_fields %}
+        <div class="cdash-field{% if field.widget_type == 'checkbox' %} cdash-field--check{% endif %}">
+          <label class="cdash-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<p class="cdash-help">{{ field.help_text }}</p>{% endif %}
+          {% for error in field.errors %}<p class="commodity-error" role="alert">{{ error }}</p>{% endfor %}
+        </div>
+        {% endfor %}
+        {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+{% include "dashboard/edition/_card_close.html" %}
+{% endwith %}

@@ -9,6 +9,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .decorators import creator_required
+from .edition_cards import can_edit
 from .forms_commodities import (
     CommodityIdentityForm, CommodityModifierForm, CommoditySourceFormSet, FactorGridForm,
     ModifierEffectFormSet, format_factor, impact_category_choices,
@@ -33,10 +34,6 @@ def _modifier_forms(commodity, modifier, data=None, category_choices=None):
         data, instance=modifier, prefix=f'effects-{key}',
         form_kwargs={'category_choices': category_choices})
     return form, formset
-
-
-def _can_edit(user):
-    return user.is_authenticated and user.role == 'CREATOR'
 
 
 def _detail_url(commodity, request):
@@ -72,7 +69,7 @@ def _detail_context(request, commodity, *, identity_form=None, source_formset=No
     location = parse_location(request.GET.get('lieu') or request.POST.get('lieu'))
     factor_form = factor_form or FactorGridForm(commodity, location)
     countries, region_groups = _location_options()
-    can_edit = _can_edit(request.user)
+    editable = can_edit(request.user)
     cards = modifier_cards(commodity, location)
     for card in cards:
         card['dialog_id'] = f'modifier-dialog-{card["modifier"].pk}'
@@ -90,7 +87,7 @@ def _detail_context(request, commodity, *, identity_form=None, source_formset=No
         modifier_forms[1:] if new_has_errors
         else _modifier_forms(commodity, CommodityModifier(commodity=commodity),
                              category_choices=choices))
-    if can_edit:
+    if editable:
         for card in cards:
             if modifier_forms and failed == card['modifier'].pk:
                 card['form'], card['formset'] = modifier_forms[1:]
@@ -114,7 +111,7 @@ def _detail_context(request, commodity, *, identity_form=None, source_formset=No
         'new_effects_formset': new_formset,
         'new_modifier_has_errors': new_has_errors,
         'commodity': commodity,
-        'can_edit': can_edit,
+        'can_edit': editable,
         'lieu': request.GET.get('lieu', ''),
         'location': location,
         'location_key': location_key(location),
@@ -149,7 +146,7 @@ def commodity_list(request):
     rows = [{'commodity': c, 'factor_count': c.factor_count,
              'modifier_count': c.modifier_count} for c in commodities]
     return render(request, 'dashboard/commodity_list.html', {
-        'rows': rows, 'q': query, 'can_edit': _can_edit(request.user),
+        'rows': rows, 'q': query, 'can_edit': can_edit(request.user),
     })
 
 

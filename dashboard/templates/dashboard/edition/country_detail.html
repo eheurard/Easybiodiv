@@ -1,0 +1,11 @@
+{% extends "dashboard/edition/detail_base.html" %}
+
+{% block side %}
+{% include "dashboard/edition/_card.html" with card=cards.identite %}
+{% include "dashboard/edition/_card.html" with card=cards.gouvernance %}
+{% include "dashboard/edition/_card.html" with card=cards.restauration %}
+{% endblock %}
+
+{% block main %}
+{% include "dashboard/edition/_card.html" with card=cards.pertes %}
+{% endblock %}

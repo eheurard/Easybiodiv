@@ -1,0 +1,11 @@
+{% load i18n %}{# Ouverture commune d'une carte : section, formulaire (Créateurs), en-tête. #}
+<section class="cdash-card" id="card-{{ card.key }}" aria-labelledby="card-{{ card.key }}-title">
+  {% if card.can_edit %}
+  <form method="post" action="{{ card.action }}" data-edit-scope novalidate
+        data-editing="{% if card.editing %}true{% else %}false{% endif %}">
+    {% csrf_token %}
+  {% endif %}
+    <div class="cdash-card__head">
+      <h2 class="cdash-card__title" id="card-{{ card.key }}-title">{{ card.title }}</h2>
+      {% if card.can_edit %}<button type="button" class="cdash-icon-btn" data-edit-toggle data-read-only>✎ {% translate "Modifier" %}</button>{% endif %}
+    </div>

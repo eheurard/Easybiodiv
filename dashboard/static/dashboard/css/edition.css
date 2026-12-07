@@ -1099,3 +1099,45 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+/* ─── Fiches de la page Édition : tableaux éditables ─────────────────────── */
+.edition-scroll {
+  overflow-x: auto;
+}
+
+.edition-table .form-input {
+  width: 100%;
+  min-width: 90px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.edition-table textarea.form-input {
+  min-width: 160px;
+}
+
+.edition-table td {
+  vertical-align: top;
+}
+
+.edition-table__new td {
+  background-color: var(--color-surface-container-low);
+}
+
+.edition-table__remove {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.edition-table-error {
+  margin: 12px 20px 0;
+}
+
+.cdash-field--check {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.cdash-field--check .cdash-label {
+  order: 2;
+}

@@ -1,0 +1,2 @@
+{# Carte éditable ; attend `card` (élément de card_contexts). #}
+{% if card.template %}{% include card.template %}{% elif card.kind == 'table' %}{% include "dashboard/edition/_table_card.html" %}{% else %}{% include "dashboard/edition/_fields_card.html" %}{% endif %}
