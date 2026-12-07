@@ -1,14 +1,16 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n edition %}
 
 {% block title %}{{ commodity.name }} — {% translate "Commodités" %} — Easybiodiv{% endblock %}
-{% block nav_commodities %}active{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/commodities.css' %}">{% endblock %}
-{% block header_left %}<span class="commodity-header-title">{% translate "Commodités" %}</span>{% endblock %}
+{% block nav_edition %}active{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/edition.css' %}">{% endblock %}
+{% block header_left %}<span class="commodity-header-title">{% translate "Édition" %}</span>{% endblock %}
 
 {% block content %}
 <div class="cdash">
   <div class="cdash-crumbs">
+    <a href="{% url 'dashboard:edition' %}">{% translate "Édition" %}</a>
+    <span aria-hidden="true">›</span>
     <a href="{% url 'dashboard:commodity_list' %}">{% translate "Commodités" %}</a>
     <span aria-hidden="true">›</span>
     <h1 class="cdash-crumbs__current">{{ commodity.name }}</h1>
@@ -304,4 +306,7 @@
 </div>
 {% endblock %}
 
-{% block extra_js %}<script src="{% static 'dashboard/js/commodities.js' %}" defer></script>{% endblock %}
+{% block extra_js %}
+<script src="{% static 'dashboard/js/edition.js' %}" defer></script>
+<script src="{% static 'dashboard/js/commodities.js' %}" defer></script>
+{% endblock %}

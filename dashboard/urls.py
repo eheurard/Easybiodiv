@@ -1,5 +1,7 @@
-from django.urls import path
-from . import views, views_commodities, views_flow_map
+from django.urls import path, re_path
+from django.views.generic import RedirectView
+
+from . import views, views_commodities, views_edition, views_flow_map
 
 app_name = 'dashboard'
 
@@ -42,23 +44,34 @@ urlpatterns = [
          name='portfolio_physical_risk'),
     path('api/portfolio/<int:pk>/transition-risk/', views.portfolio_transition_risk,
          name='portfolio_transition_risk'),
-    path('commodites/', views_commodities.commodity_list, name='commodity_list'),
-    path('commodites/nouvelle/', views_commodities.commodity_create,
+    path('edition/', RedirectView.as_view(pattern_name='dashboard:commodity_list'),
+         name='edition'),
+    re_path(r'^commodites/(?P<rest>.*)$', views_edition.legacy_commodities),
+    path('edition/commodites/', views_commodities.commodity_list, name='commodity_list'),
+    path('edition/commodites/nouvelle/', views_commodities.commodity_create,
          name='commodity_create'),
-    path('commodites/<int:pk>/', views_commodities.commodity_detail,
+    path('edition/commodites/<int:pk>/', views_commodities.commodity_detail,
          name='commodity_detail'),
-    path('commodites/<int:pk>/identite/', views_commodities.commodity_identity,
+    path('edition/commodites/<int:pk>/identite/', views_commodities.commodity_identity,
          name='commodity_identity'),
-    path('commodites/<int:pk>/sources/', views_commodities.commodity_sources,
+    path('edition/commodites/<int:pk>/sources/', views_commodities.commodity_sources,
          name='commodity_sources'),
-    path('commodites/<int:pk>/facteurs/', views_commodities.commodity_factors,
+    path('edition/commodites/<int:pk>/facteurs/', views_commodities.commodity_factors,
          name='commodity_factors'),
-    path('commodites/<int:pk>/modificateurs/nouveau/',
+    path('edition/commodites/<int:pk>/modificateurs/nouveau/',
          views_commodities.commodity_modifier_create, name='commodity_modifier_create'),
-    path('commodites/<int:pk>/modificateurs/<int:mpk>/',
+    path('edition/commodites/<int:pk>/modificateurs/<int:mpk>/',
          views_commodities.commodity_modifier_update, name='commodity_modifier_update'),
-    path('commodites/<int:pk>/modificateurs/<int:mpk>/supprimer/',
+    path('edition/commodites/<int:pk>/modificateurs/<int:mpk>/supprimer/',
          views_commodities.commodity_modifier_delete, name='commodity_modifier_delete'),
+    path('edition/secteurs/', views_edition.placeholder, name='sector_list'),
+    path('edition/secteurs/<int:pk>/', views_edition.placeholder, name='sector_detail'),
+    path('edition/entreprises/', views_edition.placeholder, name='company_list'),
+    path('edition/entreprises/<int:pk>/', views_edition.placeholder, name='company_detail'),
+    path('edition/actifs/', views_edition.placeholder, name='asset_list'),
+    path('edition/actifs/<int:pk>/', views_edition.placeholder, name='asset_detail'),
+    path('edition/pays/', views_edition.placeholder, name='country_list'),
+    path('edition/pays/<int:pk>/', views_edition.placeholder, name='country_detail'),
     path('flux/', views_flow_map.flow_map, name='flow_map'),
     path('api/flow-map/<int:company_pk>/', views_flow_map.flow_map_data,
          name='flow_map_data'),

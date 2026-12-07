@@ -1,48 +1,10 @@
-/* Fiche commodité : édition en place, modales des modificateurs, aperçu du facteur ajusté
-   et confirmation avant suppression. JS natif, chargé en defer. */
+/* Fiche commodité : modales des modificateurs et aperçu du facteur ajusté. L'édition en
+   place et les confirmations viennent d'edition.js. JS natif, chargé en defer. */
 (function () {
   'use strict';
 
   var LOCALE = typeof APP_LOCALE !== 'undefined' ? APP_LOCALE
     : (document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR');
-
-  // ── Confirmation avant suppression ──────────────────────────────────────
-  document.addEventListener('click', function (event) {
-    var button = event.target.closest('button[data-confirm]');
-    if (button && !window.confirm(button.getAttribute('data-confirm'))) {
-      event.preventDefault();
-    }
-  });
-
-  // ── Édition en place (identité, dépendances, sources) ──────────────────
-  function editScope(button) {
-    var target = button.getAttribute('data-edit-target');
-    return target ? document.getElementById(target) : button.closest('[data-edit-scope]');
-  }
-
-  function setEditing(scope, editing) {
-    if (!scope) { return; }
-    scope.setAttribute('data-editing', editing ? 'true' : 'false');
-    if (editing) {
-      var first = scope.querySelector('[data-edit-only] input, [data-edit-only] select, '
-        + '[data-edit-only] textarea');
-      if (first) { first.focus(); }
-    }
-  }
-
-  document.addEventListener('click', function (event) {
-    var toggle = event.target.closest('[data-edit-toggle]');
-    if (toggle) {
-      setEditing(editScope(toggle), true);
-      return;
-    }
-    var cancel = event.target.closest('[data-edit-cancel]');
-    if (cancel) {
-      var scope = cancel.closest('[data-edit-scope]');
-      if (scope && scope.tagName === 'FORM') { scope.reset(); }
-      setEditing(scope, false);
-    }
-  });
 
   // ── Modales ─────────────────────────────────────────────────────────────
   document.addEventListener('click', function (event) {

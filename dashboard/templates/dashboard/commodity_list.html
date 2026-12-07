@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n edition %}
 
 {% block title %}{% translate "Commodités" %} — Easybiodiv{% endblock %}
-{% block nav_commodities %}active{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/commodities.css' %}">{% endblock %}
-{% block header_left %}<span class="commodity-header-title">{% translate "Commodités" %}</span>{% endblock %}
+{% block nav_edition %}active{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/edition.css' %}">{% endblock %}
+{% block header_left %}<span class="commodity-header-title">{% translate "Édition" %}</span>{% endblock %}
 
 {% block content %}
 <div class="commodity-page">
+  {% edition_tabs "commodities" %}
   <div class="commodity-toolbar">
     <h1 class="commodity-title">{% translate "Commodités" %}</h1>
     <form method="get" class="commodity-search" role="search">

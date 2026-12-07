@@ -1,4 +1,40 @@
-/* Page Commodités : liste, création et fiche. Couleurs par tokens de DESIGN.md. */
+/* Page Édition : onglets, listes, création et fiches (commodité, secteur, entreprise,
+   actif, pays). Couleurs par tokens de DESIGN.md. */
+
+.edition-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-container-lowest);
+  align-self: flex-start;
+}
+
+.edition-tabs__tab {
+  padding: 6px 16px;
+  border-radius: var(--radius-full);
+  color: var(--color-on-surface-variant);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.edition-tabs__tab:hover {
+  color: var(--color-on-surface);
+  background-color: var(--color-surface-container);
+}
+
+.edition-tabs__tab[aria-current="page"] {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.edition-tabs__tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
 
 .commodity-page {
   max-width: 960px;

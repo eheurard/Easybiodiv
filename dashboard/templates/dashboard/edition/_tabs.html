@@ -1,0 +1,6 @@
+{% load i18n %}
+<nav class="edition-tabs" aria-label="{% translate 'Données à éditer' %}">
+  {% for tab in tabs %}
+  <a class="edition-tabs__tab" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+  {% endfor %}
+</nav>
