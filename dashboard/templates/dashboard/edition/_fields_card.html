@@ -3,8 +3,8 @@
 {% include "dashboard/edition/_card_open.html" %}
     <div class="cdash-card__body">
       {% if card.can_edit and form.non_field_errors %}<p class="commodity-error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
-      {% if form.empty_message and not form.instance.pk %}
-      <p class="cdash-empty" data-read-only>{{ form.empty_message }}</p>
+      {% if card.read_form.empty_message and not card.read_form.instance.pk %}
+      <p class="cdash-empty" data-read-only>{{ card.read_form.empty_message }}</p>
       {% else %}
       <dl class="cdash-dl" data-read-only>
         {% for row in card.read %}

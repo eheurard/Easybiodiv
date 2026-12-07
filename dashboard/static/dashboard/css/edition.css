@@ -1133,6 +1133,11 @@
   margin: 12px 20px 0;
 }
 
+/* `display: grid` l'emporterait sur [hidden] (champs dépendants de la zone sensible). */
+.cdash-field[hidden] {
+  display: none;
+}
+
 .cdash-field--check {
   grid-template-columns: auto 1fr;
   align-items: center;

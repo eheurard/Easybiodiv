@@ -437,7 +437,9 @@ EMISSION_SCOPES = (
 class EmissionGridForm(EditionFormMixin, forms.Form):
     """Grille année × scope des émissions déclarées (tCO₂e). Champs `y<i>-year` et
     `y<i>-<j>` (j = rang du scope dans EMISSION_SCOPES) ; `rows` donne le nombre de
-    lignes envoyées. Une année retirée de la grille voit ses flux supprimés."""
+    lignes envoyées. `y<i>-orig` (caché) porte l'année affichée à l'origine : une année
+    affichée puis vidée ou renommée voit ses flux supprimés ; une année absente du
+    formulaire (ajoutée depuis l'affichage, ailleurs) n'est jamais touchée."""
 
     MAX_ROWS = 200
 
@@ -452,7 +454,7 @@ class EmissionGridForm(EditionFormMixin, forms.Form):
                 rows = 0
         initial = {}
         for index, (year, scopes) in enumerate(self.existing.items()):
-            initial[f'y{index}-year'] = year
+            initial[f'y{index}-year'] = initial[f'y{index}-orig'] = year
             for rank, scope in enumerate(EMISSION_SCOPES):
                 if scope.value in scopes:
                     initial[f'y{index}-{rank}'] = scopes[scope.value]
@@ -461,6 +463,8 @@ class EmissionGridForm(EditionFormMixin, forms.Form):
         for index in range(rows):
             self.fields[f'y{index}-year'] = forms.IntegerField(
                 required=False, min_value=1900, max_value=2100, label=_l('Année'))
+            self.fields[f'y{index}-orig'] = forms.IntegerField(
+                required=False, widget=forms.HiddenInput)
             for rank, scope in enumerate(EMISSION_SCOPES):
                 self.fields[f'y{index}-{rank}'] = forms.FloatField(
                     required=False, min_value=0, label=scope.label)
@@ -468,7 +472,7 @@ class EmissionGridForm(EditionFormMixin, forms.Form):
 
     def grid_rows(self):
         """Lignes d'édition : `[{'year': champ, 'cells': [champs]}]`."""
-        return [{'year': self[f'y{index}-year'],
+        return [{'year': self[f'y{index}-year'], 'orig': self[f'y{index}-orig'],
                  'cells': [self[f'y{index}-{rank}'] for rank in range(len(EMISSION_SCOPES))]}
                 for index in range(self.row_count)]
 
@@ -484,8 +488,10 @@ class EmissionGridForm(EditionFormMixin, forms.Form):
 
     def clean(self):
         cleaned = super().clean()
-        values = {}
+        values, shown = {}, set()
         for index in range(self.row_count):
+            if cleaned.get(f'y{index}-orig') in self.existing:
+                shown.add(cleaned[f'y{index}-orig'])
             year_name = f'y{index}-year'
             year = cleaned.get(year_name)
             cells = [cleaned.get(f'y{index}-{rank}') for rank in range(len(EMISSION_SCOPES))]
@@ -497,7 +503,7 @@ class EmissionGridForm(EditionFormMixin, forms.Form):
                 self.add_error(year_name, _l('Cette année figure déjà dans la grille.'))
                 continue
             values[year] = {scope.value: cell for scope, cell in zip(EMISSION_SCOPES, cells)}
-        for year in self.existing:
+        for year in shown:
             values.setdefault(year, {scope.value: None for scope in EMISSION_SCOPES})
         cleaned['values'] = values
         return cleaned

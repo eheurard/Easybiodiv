@@ -2,12 +2,12 @@
 {% with form=card.form %}
 {% include "dashboard/edition/_card_open.html" %}
     <div class="edition-scroll" data-read-only>
-      {% with rows=form.read_rows %}
+      {% with rows=card.read_form.read_rows %}
       {% if rows %}
       <table class="cdash-table edition-grid">
         <thead><tr>
           <th scope="col" class="cdash-label">{% translate "Année" %}</th>
-          {% for label in form.scope_labels %}<th scope="col" class="cdash-label cdash-table__num">{{ label }}</th>{% endfor %}
+          {% for label in card.read_form.scope_labels %}<th scope="col" class="cdash-label cdash-table__num">{{ label }}</th>{% endfor %}
         </tr></thead>
         <tbody>
           {% for year, cells in rows %}
@@ -37,7 +37,7 @@
           <tr{% if forloop.last %} class="edition-table__new"{% endif %}>
             <td>
               <label class="visually-hidden" for="{{ row.year.id_for_label }}">{% translate "Année" %}</label>
-              {{ row.year }}
+              {{ row.year }}{{ row.orig }}
               {% for error in row.year.errors %}<p class="commodity-error" role="alert">{{ error }}</p>{% endfor %}
             </td>
             {% for cell in row.cells %}

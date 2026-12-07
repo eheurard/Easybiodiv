@@ -117,17 +117,21 @@ def card_contexts(request, obj, cards, url_name, failed=None):
     editable = can_edit(request.user)
     contexts = {}
     for key, card in cards.items():
-        form = failed.get(key) or card.build(obj, None)
+        # La lecture part toujours de la base : un formulaire refusé a modifié son
+        # instance en mémoire (valeurs rejetées), il ne sert qu'à la partie édition.
+        read_form = card.build(obj, None)
+        form = failed.get(key) or read_form
         if not isinstance(form, BaseFormSet):
             form.auto_id = f'id_{key}-%s'  # identifiants uniques sur la fiche
         if card.kind == 'table':
-            read = display_table(form)
+            read = display_table(read_form)
         elif card.kind == 'fields':
-            read = display_rows(form)
+            read = display_rows(read_form)
         else:
             read = None
         contexts[key.replace('-', '_')] = {
             'key': key, 'title': card.title, 'kind': card.kind, 'form': form,
+            'read_form': read_form,
             'template': card.template, 'editing': key in failed, 'read': read,
             'action': reverse(url_name, args=[obj.pk, key]), 'can_edit': editable,
         }

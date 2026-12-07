@@ -2,8 +2,8 @@
 {% with form=card.form %}
 {% include "dashboard/edition/_card_open.html" %}
     <div id="asset-minimap" class="edition-minimap" data-read-only
-         data-lat="{{ form.instance.latitude|unlocalize }}" data-lng="{{ form.instance.longitude|unlocalize }}"
-         role="img" aria-label="{% blocktranslate with name=form.instance.name %}Position de {{ name }}{% endblocktranslate %}"></div>
+         data-lat="{{ card.read_form.instance.latitude|unlocalize }}" data-lng="{{ card.read_form.instance.longitude|unlocalize }}"
+         role="img" aria-label="{% blocktranslate with name=card.read_form.instance.name %}Position de {{ name }}{% endblocktranslate %}"></div>
     <p class="cdash-help edition-minimap__fallback" id="asset-minimap-fallback" hidden>{% translate "Carte indisponible." %}</p>
     <div class="cdash-card__body">
       {% if card.can_edit and form.non_field_errors %}<p class="commodity-error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}

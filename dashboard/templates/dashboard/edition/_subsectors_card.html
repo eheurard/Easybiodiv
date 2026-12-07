@@ -2,7 +2,7 @@
 {% with formset=card.form %}
 {% include "dashboard/edition/_card_open.html" %}
     <div class="edition-scroll" data-read-only>
-      {% if formset.initial_forms %}
+      {% if card.read_form.initial_forms %}
       <table class="cdash-table">
         <thead><tr>
           <th scope="col" class="cdash-label">{% translate "Nom" %}</th>
@@ -10,7 +10,7 @@
           <th scope="col" class="cdash-label">{% translate "Dépendances écosystémiques" %}</th>
         </tr></thead>
         <tbody>
-          {% for form in formset.initial_forms %}
+          {% for form in card.read_form.initial_forms %}
           <tr>
             <th scope="row" class="cdash-cat">{{ form.instance.name }}</th>
             <td>{{ form.instance.NACE_code|default:"—" }}</td>

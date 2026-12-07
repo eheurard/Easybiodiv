@@ -28,6 +28,8 @@
   function setEditing(scope, editing) {
     if (!scope) { return; }
     scope.setAttribute('data-editing', editing ? 'true' : 'false');
+    // Une carte (mini-carte) rendue dans un bloc masqué se redimensionne au retour.
+    if (!editing) { window.dispatchEvent(new Event('resize')); }
     if (editing) {
       var first = scope.querySelector('[data-edit-only] input, [data-edit-only] select, '
         + '[data-edit-only] textarea');

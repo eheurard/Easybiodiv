@@ -4,7 +4,7 @@
     <div class="cdash-card__body">
       {% if card.can_edit and form.non_field_errors %}<p class="commodity-error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
       <dl class="edition-gauges" data-read-only>
-        {% for label, display, percent in form.gauges %}
+        {% for label, display, percent in card.read_form.gauges %}
         <div class="edition-gauge">
           <dt>{{ label }}</dt>
           <dd>

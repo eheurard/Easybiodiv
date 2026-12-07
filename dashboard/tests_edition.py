@@ -460,7 +460,8 @@ class CompanyEmissionTests(TestCase):
     def test_grid_removed_year_deletes_its_flows(self):
         self._emit(2022, 'Scope 1', 4)
         self.client.force_login(self.creator)
-        response = self.client.post(self.url, self._grid([('', {})]))
+        data = {**self._grid([('', {})]), 'y0-orig': '2022'}
+        response = self.client.post(self.url, data)
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Flow.objects.exists())
 
@@ -717,3 +718,85 @@ class DetailQueryCountTests(TestCase):
         for index in range(1, 6):
             SubSector.objects.create(name=f'S{index}', sector=sector)
         self.assertEqual(self._queries(url), one)
+
+
+class ReviewFixTests(TestCase):
+    """Corrections issues de la revue finale de la branche."""
+
+    def setUp(self):
+        self.creator, _subscriber = _users()
+        self.client.force_login(self.creator)
+        self.fr = _country()
+
+    def _holders(self, shares):
+        asset = Asset.objects.create(name='Usine', latitude=1, longitude=2, country=self.fr)
+        ownerships = [
+            Ownership.objects.create(asset=asset, company=Company.objects.create(name=name),
+                                     share=share)
+            for name, share in shares]
+        return asset, ownerships
+
+    def _post_holders(self, asset, rows):
+        url = reverse('dashboard:asset_card', args=[asset.pk, 'detenteurs'])
+        data = [{'id': o.pk, 'company': o.company_id, 'share': share, 'start_year': '',
+                 'end_year': '', 'description': ''} for o, share in rows]
+        return self.client.post(url, formset_data('holders', data, initial=len(data)))
+
+    def test_maplibre_loads_before_edition_js_on_asset_sheet(self):
+        asset = Asset.objects.create(name='Usine', latitude=1, longitude=2, country=self.fr)
+        html = self.client.get(
+            reverse('dashboard:asset_detail', args=[asset.pk])).content.decode()
+        self.assertLess(html.index('maplibre-gl.js'), html.index('dashboard/js/edition.js'))
+
+    def test_hidden_card_fields_are_not_displayed(self):
+        from django.contrib.staticfiles import finders
+        with open(finders.find('dashboard/css/edition.css'), encoding='utf-8') as css:
+            self.assertIn('.cdash-field[hidden]', css.read())
+
+    def test_rebalancing_shares_in_one_post(self):
+        asset, (first, second) = self._holders([('Acme', '0.4'), ('Beta', '0.6')])
+        response = self._post_holders(asset, [(first, '0,6'), (second, '0,4')])
+        self.assertEqual(response.status_code, 302)
+        first.refresh_from_db()
+        self.assertEqual(str(first.share), '0.6000')
+
+    def test_rebalancing_still_refuses_a_real_overflow(self):
+        asset, (first, second) = self._holders([('Acme', '0.4'), ('Beta', '0.6')])
+        response = self._post_holders(asset, [(first, '0,6'), (second, '0,6')])
+        self.assertEqual(response.status_code, 200)
+        first.refresh_from_db()
+        self.assertEqual(str(first.share), '0.4000')
+
+    def test_emission_grid_keeps_years_absent_from_the_form(self):
+        acme = Company.objects.create(name='Acme')
+        make_declared_emission(company=acme, year=2022, scope='Scope 1', value=4)
+        url = reverse('dashboard:company_card', args=[acme.pk, 'emissions'])
+        # Formulaire chargé avant l'ajout de 2022 : une seule ligne, vide.
+        response = self.client.post(url, {'rows': '1', 'y0-year': '2024', 'y0-0': '1'})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(raw_emissions(acme),
+                         {2022: {'Scope 1': 4.0}, 2024: {'Scope 1': 1.0}})
+
+    def test_emission_grid_renaming_a_year_moves_it(self):
+        acme = Company.objects.create(name='Acme')
+        make_declared_emission(company=acme, year=2022, scope='Scope 1', value=4)
+        url = reverse('dashboard:company_card', args=[acme.pk, 'emissions'])
+        response = self.client.post(url, {'rows': '1', 'y0-orig': '2022', 'y0-year': '2023',
+                                          'y0-0': '4'})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(raw_emissions(acme), {2023: {'Scope 1': 4.0}})
+
+    def test_failed_card_read_view_shows_database_values(self):
+        url = reverse('dashboard:country_card', args=[self.fr.pk, 'pertes'])
+        response = self.client.post(url, {'biodiversity_loss_agriculture': '77,7',
+                                          'biodiversity_loss_urbanization': 'abc',
+                                          'biodiversity_loss_mining': '0'})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, '<dd>77,7</dd>')
+
+    def test_failed_ownership_read_view_shows_database_values(self):
+        asset, (beta, acme) = self._holders([('Beta', '0.7'), ('Acme', '0.3')])
+        response = self._post_holders(asset, [(beta, '0,7'), (acme, '0,9')])
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, '90%')
+        self.assertContains(response, '30%')
