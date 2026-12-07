@@ -1916,9 +1916,12 @@ def _company_endpoint_impacts(company, category_keys):
     productions de la dernière année disponible et on somme
     `production × CF(commodity, catégorie, région/pays)`. Le facteur de
     caractérisation est résolu via `services.impacts` (région → pays → global).
-    Retourne {category_key: total}.
+    Retourne {category_key: {'total', 'by_commodity', 'by_country'}}, les deux
+    ventilations étant des dicts {nom: impact} (contributions nulles omises).
     """
-    totals = {k: 0.0 for k in category_keys}
+    totals = {
+        k: {'total': 0.0, 'by_commodity': {}, 'by_country': {}} for k in category_keys
+    }
     asset_ids = list(Asset.objects.owned_by(company).values_list('pk', flat=True))
     productions = flow_service.latest_productions(asset_ids)
     if not productions:
@@ -1928,11 +1931,20 @@ def _company_endpoint_impacts(company, category_keys):
         category_keys=category_keys,
     )
     for p in productions:
+        country = p.from_asset.country.name
         for key in category_keys:
-            totals[key] += p.quantity * flow_cf_value(
+            value = p.quantity * flow_cf_value(
                 cf_index, p, key,
                 p.from_asset.subnational_region_id, p.from_asset.country_id,
             )
+            if not value:
+                continue
+            entry = totals[key]
+            entry['total'] += value
+            entry['by_commodity'][p.what.name] = (
+                entry['by_commodity'].get(p.what.name, 0.0) + value
+            )
+            entry['by_country'][country] = entry['by_country'].get(country, 0.0) + value
     return totals
 
 
@@ -1964,11 +1976,13 @@ def portfolio_impact(request, pk):
         companies = []
         total = 0.0
         for h in holdings:
-            impact = per_company[h.company_id][cat_key]
+            impacts = per_company[h.company_id][cat_key]
+            impact = impacts['total']
             evic = evic_map.get(h.company_id, 0.0)
             amount = h.amount or 0.0
             weight = h.weight or 0.0
-            weighted = amount * (impact / evic) if evic > 0 else 0.0
+            factor = amount / evic if evic > 0 else 0.0
+            weighted = impact * factor
             total += weighted
             companies.append({
                 'name': h.company.name,
@@ -1977,6 +1991,15 @@ def portfolio_impact(request, pk):
                 'evic': round(evic, 2),
                 'impact': round(impact, 4),
                 'weighted': round(weighted, 4),
+                # Ventilations de l'impact financé (légende du graphique).
+                'by_commodity': {
+                    name: round(v * factor, 4)
+                    for name, v in impacts['by_commodity'].items() if factor
+                },
+                'by_country': {
+                    name: round(v * factor, 4)
+                    for name, v in impacts['by_country'].items() if factor
+                },
             })
         companies.sort(key=lambda c: -c['weighted'])
         metrics[key] = {'unit': unit, 'total': round(total, 4), 'companies': companies}

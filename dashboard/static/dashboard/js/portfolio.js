@@ -26,6 +26,7 @@
   // ── Impact tab state ─────────────────────────────────────────────
   var IMPACT_DATA = null;        // {metrics: {recipe, gbs}}
   var CURRENT_METRIC = 'recipe';
+  var IMPACT_SPLIT = 'none';     // none | commodity | country (ventilation des barres)
   var IMPACT_CHART = null;
 
   // ── Physical-risk tab state ──────────────────────────────────────
@@ -327,7 +328,7 @@
 
   function setMetric(metric) {
     CURRENT_METRIC = metric;
-    document.querySelectorAll('.pf-metric-btn').forEach(function (b) {
+    document.querySelectorAll('.pf-metric-btn[data-metric]').forEach(function (b) {
       var active = b.dataset.metric === metric;
       b.classList.toggle('pf-metric-btn--active', active);
       b.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -354,26 +355,76 @@
     CITY.setMeasures([{ key: CURRENT_METRIC, label: label, m2: m2 }], CURRENT_METRIC);
   }
 
+  var IMPACT_SPLIT_MAX = 7;       // au-delà, les plus petites catégories vont dans « Autres »
+  var IMPACT_OTHER_COLOR = '#9e9e9e';
+
+  // Une série empilée par commodité ou par pays (champ `by_commodity` /
+  // `by_country` de chaque entreprise). Les IMPACT_SPLIT_MAX catégories les plus
+  // lourdes du portefeuille gardent leur couleur, le reste est regroupé.
+  function impactSplitDatasets(m, field) {
+    var totals = {};
+    m.companies.forEach(function (c) {
+      Object.keys(c[field] || {}).forEach(function (k) {
+        totals[k] = (totals[k] || 0) + c[field][k];
+      });
+    });
+    var ranked = Object.keys(totals).sort(function (a, b) { return totals[b] - totals[a]; });
+    var kept = ranked.length > IMPACT_SPLIT_MAX + 1 ? ranked.slice(0, IMPACT_SPLIT_MAX) : ranked;
+    var hasOther = kept.length < ranked.length;
+    var colors = window.PieMarkers
+      ? PieMarkers.colorMap(kept.map(function (k) { return { name: k }; }))
+      : {};
+
+    var datasets = kept.map(function (k) {
+      return {
+        label: k,
+        data: m.companies.map(function (c) { return (c[field] || {})[k] || 0; }),
+        backgroundColor: colors[k] || '#af5d43',
+      };
+    });
+    if (hasOther) {
+      datasets.push({
+        label: gettext('Autres'),
+        data: m.companies.map(function (c) {
+          var parts = c[field] || {};
+          return Object.keys(parts).reduce(function (s, k) {
+            return kept.indexOf(k) === -1 ? s + parts[k] : s;
+          }, 0);
+        }),
+        backgroundColor: IMPACT_OTHER_COLOR,
+      });
+    }
+    return datasets;
+  }
+
   function renderImpactChart(m) {
     var canvas = $('pf-impact-chart');
     if (!canvas || typeof Chart === 'undefined') { return; }
     var names = m.companies.map(function (c) { return c.name; });
-    var impacts = m.companies.map(function (c) { return c.weighted; });
     var weights = m.companies.map(function (c) { return { x: c.weight, y: c.name }; });
+
+    var bars;
+    if (IMPACT_SPLIT === 'commodity' || IMPACT_SPLIT === 'country') {
+      bars = impactSplitDatasets(m, IMPACT_SPLIT === 'commodity' ? 'by_commodity' : 'by_country');
+    } else {
+      bars = [{
+        label: interpolate(gettext('Impact financé (%(unit)s)'), { unit: m.unit }, true),
+        data: m.companies.map(function (c) { return c.weighted; }),
+        backgroundColor: '#af5d43',
+      }];
+    }
+    bars.forEach(function (d) {
+      d.xAxisID = 'x';
+      d.stack = 'impact';
+      d.order = 2;
+    });
 
     if (IMPACT_CHART) { IMPACT_CHART.destroy(); }
     IMPACT_CHART = new Chart(canvas.getContext('2d'), {
       type: 'bar',
       data: {
         labels: names,
-        datasets: [
-          {
-            label: interpolate(gettext('Impact financé (%(unit)s)'), { unit: m.unit }, true),
-            data: impacts,
-            backgroundColor: '#af5d43',
-            xAxisID: 'x',
-            order: 2,
-          },
+        datasets: bars.concat([
           {
             label: gettext('Poids dans le portefeuille (%)'),
             type: 'scatter',
@@ -384,7 +435,7 @@
             xAxisID: 'xWeight',
             order: 1,
           },
-        ],
+        ]),
       },
       options: {
         indexAxis: 'y',
@@ -394,6 +445,7 @@
           x: {
             position: 'bottom',
             beginAtZero: true,
+            stacked: true,
             title: { display: true, text: interpolate(gettext('Impact financé (%(unit)s)'), { unit: m.unit }, true) },
           },
           xWeight: {
@@ -403,16 +455,30 @@
             grid: { drawOnChartArea: false },
             title: { display: true, text: gettext('Poids (%)') },
           },
-          y: { type: 'category' },
+          y: { type: 'category', stacked: true },
         },
         plugins: { legend: { position: 'bottom' } },
       },
     });
   }
 
+  function setImpactSplit(split) {
+    IMPACT_SPLIT = split;
+    document.querySelectorAll('.pf-metric-btn[data-split]').forEach(function (b) {
+      var active = b.dataset.split === split;
+      b.classList.toggle('pf-metric-btn--active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    var m = IMPACT_DATA && IMPACT_DATA.metrics[CURRENT_METRIC];
+    if (m) { renderImpactChart(m); }
+  }
+
   function initImpactToggle() {
-    document.querySelectorAll('.pf-metric-btn').forEach(function (b) {
+    document.querySelectorAll('.pf-metric-btn[data-metric]').forEach(function (b) {
       b.addEventListener('click', function () { setMetric(b.dataset.metric); });
+    });
+    document.querySelectorAll('.pf-metric-btn[data-split]').forEach(function (b) {
+      b.addEventListener('click', function () { setImpactSplit(b.dataset.split); });
     });
   }
 

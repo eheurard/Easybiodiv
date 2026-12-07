@@ -149,7 +149,17 @@
       </section>
 
       <section class="card pf-impact__chart-card">
-        <h4 class="pf-section-title label-caps">{% translate "Impact par entreprise" %}</h4>
+        <div class="pf-impact__head pf-impact__chart-head">
+          <h4 class="pf-section-title label-caps">{% translate "Impact par entreprise" %}</h4>
+          <div class="pf-metric-toggle" role="group" aria-label="{% translate 'Légende des barres' %}">
+            <button type="button" class="pf-metric-btn pf-metric-btn--active"
+                    data-split="none" aria-pressed="true">{% translate "Sans légende" %}</button>
+            <button type="button" class="pf-metric-btn"
+                    data-split="commodity" aria-pressed="false">{% translate "Par commodité" %}</button>
+            <button type="button" class="pf-metric-btn"
+                    data-split="country" aria-pressed="false">{% translate "Par pays" %}</button>
+          </div>
+        </div>
         <div class="pf-impact__chart-wrap">
           <canvas id="pf-impact-chart" aria-label="{% translate 'Impact pondéré et poids par entreprise' %}"></canvas>
         </div>

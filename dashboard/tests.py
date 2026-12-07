@@ -2673,6 +2673,30 @@ class PortfolioImpactViewTests(TestCase):
         names = [c['name'] for c in data['metrics']['recipe']['companies']]
         self.assertEqual(names, ['AlphaCorp', 'BetaCorp'])
 
+    def test_weighted_impact_split_by_commodity_and_country(self):
+        # Second actif d'AlphaCorp, en Brésil, produisant du maïs (CF ReCiPe 1.0) :
+        # impact 50 × 1.0 = 50 → financé 500 × 50 / 1000 = 25.
+        brazil = Country.objects.create(
+            name='Brésil', water_ownership='Public', land_ownership='Private',
+        )
+        maize = Commodity.objects.create(name='Maïs')
+        _make_cf(maize, 'impact_endpoint_ReCiPe2016_ecosystem_diversity', 1.0)
+        asset = Asset.objects.create(
+            name='Site B', latitude=-10.0, longitude=-50.0, country=brazil,
+        )
+        Ownership.objects.create(asset=asset, company=self.company_a, share=1)
+        make_production(asset=asset, commodity=maize, year=2024, production=50.0)
+
+        data = json.loads(self.client.get(self.url).content)
+        recipe = data['metrics']['recipe']
+        alpha = next(c for c in recipe['companies'] if c['name'] == 'AlphaCorp')
+        self.assertAlmostEqual(alpha['weighted'], 125.0, places=2)
+        self.assertEqual(alpha['by_commodity'], {'Soja': 100.0, 'Maïs': 25.0})
+        self.assertEqual(alpha['by_country'], {'France': 100.0, 'Brésil': 25.0})
+        beta = next(c for c in recipe['companies'] if c['name'] == 'BetaCorp')
+        self.assertEqual(beta['by_commodity'], {})
+        self.assertEqual(beta['by_country'], {})
+
     def test_other_user_cannot_read_impact(self):
         from django.contrib.auth import get_user_model
         User = get_user_model()

@@ -1200,3 +1200,7 @@ msgstr "%(value)sk"
 #, javascript-format
 msgid "Valeur exacte : %(value)s %(unit)s"
 msgstr "Exact value: %(value)s %(unit)s"
+
+#: dashboard/static/dashboard/js/portfolio.js
+msgid "Autres"
+msgstr "Others"

@@ -4035,6 +4035,7 @@ a.app-header__avatar {
 .pf-impact__total { margin: .5rem 0 .25rem; font-size: 2.6rem; font-weight: 700; color: var(--color-primary); line-height: 1.1; }
 .pf-impact__unit { font-size: 1.1rem; font-weight: 600; color: var(--color-on-surface-variant); }
 .pf-impact__caption { margin: 0; font-size: 13px; color: var(--color-on-surface-variant); }
+.pf-impact__chart-head { margin-bottom: 1rem; }
 .pf-impact__chart-wrap { position: relative; height: 420px; }
 
 /* ── Portfolio · Risque physique ─────────────────────────────────── */
