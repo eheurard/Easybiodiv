@@ -608,6 +608,12 @@ class AssetSheetTests(TestCase):
                                    {'pays': self.es.pk, 'entreprise': acme.pk})
         self.assertContains(response, f'pays={self.es.pk}&amp;entreprise={acme.pk}&amp;page=2')
 
+    def test_list_filters_are_stacked(self):
+        response = self.client.get(reverse('dashboard:asset_list'))
+        self.assertContains(response, 'commodity-search--stacked')
+        response = self.client.get(reverse('dashboard:country_list'))
+        self.assertNotContains(response, 'commodity-search--stacked')
+
     def test_list_invalid_company_filter_ignored(self):
         response = self.client.get(reverse('dashboard:asset_list'), {'entreprise': 'abc'})
         self.assertEqual(len(response.context['rows']), 1)

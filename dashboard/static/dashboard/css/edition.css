@@ -99,6 +99,33 @@
   align-self: center;
 }
 
+.commodity-search__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Plusieurs filtres (liste des actifs) : un par ligne, libellés alignés. */
+.commodity-search--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  width: min(100%, 360px);
+}
+
+.commodity-search--stacked .commodity-search__field {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+}
+
+.commodity-search--stacked .form-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.commodity-search--stacked .btn {
+  align-self: flex-end;
+}
+
 /* Grille de champs : une colonne sur mobile, deux au-delà. */
 .commodity-grid {
   display: grid;

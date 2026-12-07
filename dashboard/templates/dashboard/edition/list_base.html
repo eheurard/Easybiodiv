@@ -12,9 +12,11 @@
   {% edition_tabs active_tab %}
   <div class="commodity-toolbar">
     <h1 class="commodity-title">{% block heading %}{% endblock %}</h1>
-    <form method="get" class="commodity-search" role="search">
-      <label class="form-label" for="edition-q">{% translate "Rechercher" %}</label>
-      <input type="search" id="edition-q" name="q" value="{{ q }}" class="form-input">
+    <form method="get" class="commodity-search{% block search_modifier %}{% endblock %}" role="search">
+      <div class="commodity-search__field">
+        <label class="form-label" for="edition-q">{% translate "Rechercher" %}</label>
+        <input type="search" id="edition-q" name="q" value="{{ q }}" class="form-input">
+      </div>
       {% block filters %}{% endblock %}
       <button type="submit" class="btn btn--secondary">{% translate "Filtrer" %}</button>
     </form>
