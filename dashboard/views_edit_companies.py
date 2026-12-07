@@ -9,10 +9,11 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from .decorators import creator_required
 from .edition_cards import EditCard, can_edit, card_contexts, card_post
 from .forms_edition import (
-    CompanyForm, EmployeeFormSet, PolicyFormSet, RevenueFormSet, SubsectorRevenueFormSet,
-    currency_codes, policy_level_choices, subsector_choices,
+    CompanyForm, EmissionGridForm, EmployeeFormSet, PolicyFormSet, RevenueFormSet,
+    SubsectorRevenueFormSet, currency_codes, policy_level_choices, subsector_choices,
 )
 from .models import Company
+from .services.company_emissions import save_emissions
 
 
 def _revenues(company, data):
@@ -40,6 +41,11 @@ CARDS = {card.key: card for card in (
     EditCard('chiffre-affaires', _l("Chiffre d'affaires"), 'table', _revenues),
     EditCard('ca-sous-secteurs', _l("Chiffre d'affaires par sous-secteur"), 'table',
              _subsector_revenues),
+    EditCard('emissions', _l('Émissions de CO₂ déclarées'), 'grid',
+             lambda company, data: EmissionGridForm(company, data),
+             save=lambda form, company, user: save_emissions(
+                 company, form.cleaned_data['values'], user),
+             template='dashboard/edition/_emissions_card.html'),
 )}
 
 

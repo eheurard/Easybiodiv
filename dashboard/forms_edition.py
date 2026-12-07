@@ -10,11 +10,13 @@ from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import gettext, ngettext
 
-from .forms_commodities import DEPENDENCY_LABELS, DEPENDENCY_ORDER
+from .forms_commodities import DEPENDENCY_LABELS, DEPENDENCY_ORDER, format_factor
 from .models import (
     Company, Company_Policy, Company_Revenue, Company_Revenue_Sector, Country, Currency,
-    ESG_data, Policy_Level, Sector, SectorCreditProfile, SubnationalRegion, SubSector,
+    ESG_data, FlowScope, Policy_Level, Sector, SectorCreditProfile, SubnationalRegion,
+    SubSector,
 )
+from .services.company_emissions import raw_emissions
 
 
 class EditionFormMixin:
@@ -23,6 +25,9 @@ class EditionFormMixin:
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.style_fields()
+
+    def style_fields(self):
         for field in self.fields.values():
             if isinstance(field, (forms.FloatField, forms.DecimalField)):
                 field.localize = True
@@ -397,3 +402,79 @@ SubsectorRevenueFormSet = inlineformset_factory(
 
 def currency_codes():
     return list(Currency.objects.order_by('code').values_list('code', flat=True))
+
+
+# Colonnes de la grille CO₂, dans l'ordre de lecture de la spec (§7.3.1).
+EMISSION_SCOPES = (
+    FlowScope.SCOPE_1, FlowScope.SCOPE_2, FlowScope.SCOPE_1_2, FlowScope.SCOPE_3,
+    FlowScope.SCOPE_1_2_3, FlowScope.UNDEFINED,
+)
+
+
+class EmissionGridForm(EditionFormMixin, forms.Form):
+    """Grille année × scope des émissions déclarées (tCO₂e). Champs `y<i>-year` et
+    `y<i>-<j>` (j = rang du scope dans EMISSION_SCOPES) ; `rows` donne le nombre de
+    lignes envoyées. Une année retirée de la grille voit ses flux supprimés."""
+
+    MAX_ROWS = 200
+
+    def __init__(self, company, data=None):
+        self.company = company
+        self.existing = raw_emissions(company)
+        rows = len(self.existing) + 1  # une ligne vide d'ajout
+        if data is not None:
+            try:
+                rows = max(0, min(int(data.get('rows', 0)), self.MAX_ROWS))
+            except (TypeError, ValueError):
+                rows = 0
+        initial = {}
+        for index, (year, scopes) in enumerate(self.existing.items()):
+            initial[f'y{index}-year'] = year
+            for rank, scope in enumerate(EMISSION_SCOPES):
+                if scope.value in scopes:
+                    initial[f'y{index}-{rank}'] = scopes[scope.value]
+        super().__init__(data, initial=initial)
+        self.row_count = rows
+        for index in range(rows):
+            self.fields[f'y{index}-year'] = forms.IntegerField(
+                required=False, min_value=1900, max_value=2100, label=_l('Année'))
+            for rank, scope in enumerate(EMISSION_SCOPES):
+                self.fields[f'y{index}-{rank}'] = forms.FloatField(
+                    required=False, min_value=0, label=scope.label)
+        self.style_fields()
+
+    def grid_rows(self):
+        """Lignes d'édition : `[{'year': champ, 'cells': [champs]}]`."""
+        return [{'year': self[f'y{index}-year'],
+                 'cells': [self[f'y{index}-{rank}'] for rank in range(len(EMISSION_SCOPES))]}
+                for index in range(self.row_count)]
+
+    def read_rows(self):
+        """Lecture : `[(année, [valeur affichée | '—'])]`."""
+        return [(year, [format_factor(scopes[scope.value]) if scope.value in scopes else '—'
+                        for scope in EMISSION_SCOPES])
+                for year, scopes in self.existing.items()]
+
+    @staticmethod
+    def scope_labels():
+        return [scope.label for scope in EMISSION_SCOPES]
+
+    def clean(self):
+        cleaned = super().clean()
+        values = {}
+        for index in range(self.row_count):
+            year_name = f'y{index}-year'
+            year = cleaned.get(year_name)
+            cells = [cleaned.get(f'y{index}-{rank}') for rank in range(len(EMISSION_SCOPES))]
+            if year is None:
+                if any(cell is not None for cell in cells) and year_name not in self.errors:
+                    self.add_error(year_name, _l('Indiquez l’année de cette ligne.'))
+                continue
+            if year in values:
+                self.add_error(year_name, _l('Cette année figure déjà dans la grille.'))
+                continue
+            values[year] = {scope.value: cell for scope, cell in zip(EMISSION_SCOPES, cells)}
+        for year in self.existing:
+            values.setdefault(year, {scope.value: None for scope in EMISSION_SCOPES})
+        cleaned['values'] = values
+        return cleaned

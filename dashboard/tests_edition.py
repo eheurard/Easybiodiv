@@ -7,11 +7,13 @@ from django.urls import reverse
 from .edition_cards import display_value
 from .models import (
     Asset, CharacterizationFactor, Commodity, Company, Company_Policy, Company_Revenue,
-    Company_Revenue_Sector, Country, Currency, ESG_data, ImpactCategory, ImpactMethod,
-    Ownership, Policy_Level, Policy_Subcategory, Policy_Type, Sector, SectorCreditProfile,
-    SubnationalRegion, SubSector,
+    Company_Revenue_Sector, Country, Currency, ESG_data, Flow, FlowKind, ImpactCategory,
+    ImpactMethod, Ownership, Policy_Level, Policy_Subcategory, Policy_Type, Sector,
+    SectorCreditProfile, SubnationalRegion, SubSector,
 )
-from .testing import formset_data
+from .services.company_emissions import raw_emissions, save_emissions
+from .services.flows import declared_emissions
+from .testing import formset_data, make_declared_emission, make_production
 
 
 def _users():
@@ -388,3 +390,92 @@ class CompanySheetTests(TestCase):
         self.assertRedirects(response, reverse('dashboard:company_detail', args=[beta.pk]),
                              fetch_redirect_response=False)
         self.assertEqual(self.client.post(url, {'name': ''}).status_code, 200)
+
+
+class CompanyEmissionTests(TestCase):
+    def setUp(self):
+        self.creator, _subscriber = _users()
+        self.acme = Company.objects.create(name='Acme')
+        self.url = reverse('dashboard:company_card', args=[self.acme.pk, 'emissions'])
+
+    def _emit(self, year, scope, value, **extra):
+        flow = make_declared_emission(company=self.acme, year=year, scope=scope, value=value)
+        if extra:
+            Flow.objects.filter(pk=flow.pk).update(**extra)
+        return flow
+
+    def test_raw_emissions_keep_all_scopes(self):
+        self._emit(2023, 'Scope 1', 10)
+        self._emit(2023, 'Scope 1+2', 30)
+        self.assertEqual(raw_emissions(self.acme),
+                         {2023: {'Scope 1': 10.0, 'Scope 1+2': 30.0}})
+
+    def test_save_creates_and_is_read_by_esg(self):
+        save_emissions(self.acme, {2024: {'Scope 1': 5.0, 'Scope 3': 7.0}}, self.creator)
+        self.assertEqual(declared_emissions(self.acme), {2024: {'Scope 1': 5.0, 'Scope 3': 7.0}})
+        self.assertEqual(Flow.objects.get(scope='Scope 1').created_by, self.creator)
+
+    def test_empty_cell_deletes_duplicates(self):
+        self._emit(2023, 'Scope 1', 4)
+        self._emit(2023, 'Scope 1', 6)
+        save_emissions(self.acme, {2023: {'Scope 1': None}}, self.creator)
+        self.assertFalse(Flow.objects.exists())
+
+    def test_value_merges_duplicates(self):
+        self._emit(2023, 'Scope 1', 4)
+        self._emit(2023, 'Scope 1', 6)
+        save_emissions(self.acme, {2023: {'Scope 1': 12.0}}, self.creator)
+        self.assertEqual(list(Flow.objects.values_list('quantity', flat=True)), [12.0])
+
+    def test_single_flow_updated_keeps_source(self):
+        flow = self._emit(2023, 'Scope 2', 4, source='CDP')
+        save_emissions(self.acme, {2023: {'Scope 2': 9.0}}, self.creator)
+        flow.refresh_from_db()
+        self.assertEqual((flow.quantity, flow.source), (9.0, 'CDP'))
+
+    def test_other_flows_untouched(self):
+        usine = Asset.objects.create(name='Usine', latitude=1, longitude=1, country=_country())
+        make_production(commodity=Commodity.objects.create(name='Blé'), year=2023,
+                        production=5, asset=usine)
+        Flow.objects.create(kind=FlowKind.EMISSION, what=Commodity.objects.technical('co2'),
+                            from_asset=usine, to_environment=True, scope='Scope 1',
+                            year=2023, quantity=3)
+        save_emissions(self.acme, {2023: {'Scope 1': None}}, self.creator)
+        self.assertEqual(Flow.objects.count(), 2)
+
+    def _grid(self, rows):
+        data = {'rows': str(len(rows))}
+        for index, (year, cells) in enumerate(rows):
+            data[f'y{index}-year'] = year
+            for scope_index, value in cells.items():
+                data[f'y{index}-{scope_index}'] = value
+        return data
+
+    def test_grid_post_via_card(self):
+        self.client.force_login(self.creator)
+        response = self.client.post(self.url, self._grid([('2024', {0: '12,5', 3: '40'})]))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(raw_emissions(self.acme), {2024: {'Scope 1': 12.5, 'Scope 3': 40.0}})
+
+    def test_grid_removed_year_deletes_its_flows(self):
+        self._emit(2022, 'Scope 1', 4)
+        self.client.force_login(self.creator)
+        response = self.client.post(self.url, self._grid([('', {})]))
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Flow.objects.exists())
+
+    def test_grid_rejects_duplicate_year_and_negative(self):
+        self.client.force_login(self.creator)
+        for rows in ([('2024', {0: '1'}), ('2024', {1: '2'})], [('2024', {0: '-1'})],
+                     [('', {0: '5'})]):
+            response = self.client.post(self.url, self._grid(rows))
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, 'data-editing="true"')
+        self.assertFalse(Flow.objects.exists())
+
+    def test_grid_shown_on_detail(self):
+        self._emit(2023, 'Scope 1', 10)
+        self.client.force_login(self.creator)
+        response = self.client.get(reverse('dashboard:company_detail', args=[self.acme.pk]))
+        self.assertContains(response, 'id="card-emissions"')
+        self.assertContains(response, 'Scope 1+2+3')

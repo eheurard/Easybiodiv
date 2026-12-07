@@ -1179,3 +1179,13 @@
 .edition-note a {
   color: var(--color-primary);
 }
+
+.edition-grid .form-input {
+  min-width: 80px;
+  text-align: right;
+}
+
+.edition-grid td:first-child .form-input {
+  min-width: 72px;
+  text-align: left;
+}

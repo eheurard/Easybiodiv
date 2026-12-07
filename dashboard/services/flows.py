@@ -287,13 +287,17 @@ def resolve_scopes(values):
     return kept
 
 
+def declared_emission_flows(company):
+    """Flux d'émission de CO₂ déclarés par l'entreprise (vers le milieu), triés."""
+    return Flow.objects.filter(
+        kind=FlowKind.EMISSION, from_company=company, what__key='co2',
+    ).order_by('year', 'pk')
+
+
 def declared_emissions(company):
     """{année: {scope: tCO₂e}} des émissions déclarées par l'entreprise, scopes
     résolus, années croissantes. Le CO₂ mesuré sur ses actifs n'y entre jamais."""
     raw = defaultdict(lambda: defaultdict(float))
-    rows = Flow.objects.filter(
-        kind=FlowKind.EMISSION, from_company=company, what__key='co2',
-    ).order_by('year', 'pk')
-    for flow in rows:
+    for flow in declared_emission_flows(company):
         raw[flow.year][str(flow.scope)] += flow.quantity
     return {year: resolve_scopes(dict(values)) for year, values in sorted(raw.items())}

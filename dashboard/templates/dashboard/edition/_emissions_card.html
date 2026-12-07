@@ -1,0 +1,61 @@
+{% load i18n %}{# Carte Émissions de CO₂ déclarées : grille année × scope (tCO₂e). #}
+{% with form=card.form %}
+{% include "dashboard/edition/_card_open.html" %}
+    <div class="edition-scroll" data-read-only>
+      {% with rows=form.read_rows %}
+      {% if rows %}
+      <table class="cdash-table edition-grid">
+        <thead><tr>
+          <th scope="col" class="cdash-label">{% translate "Année" %}</th>
+          {% for label in form.scope_labels %}<th scope="col" class="cdash-label cdash-table__num">{{ label }}</th>{% endfor %}
+        </tr></thead>
+        <tbody>
+          {% for year, cells in rows %}
+          <tr>
+            <th scope="row" class="cdash-cat">{{ year }}</th>
+            {% for cell in cells %}<td class="cdash-table__num">{{ cell }}</td>{% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="cdash-card__body"><p class="cdash-empty">{% translate "Aucune émission déclarée." %}</p></div>
+      {% endif %}
+      {% endwith %}
+    </div>
+    {% if card.can_edit %}
+    <div class="edition-scroll" data-edit-only>
+      <input type="hidden" name="rows" value="{{ form.row_count }}">
+      {% if form.non_field_errors %}<p class="commodity-error edition-table-error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+      <table class="cdash-table edition-table edition-grid">
+        <thead><tr>
+          <th scope="col" class="cdash-label">{% translate "Année" %}</th>
+          {% for label in form.scope_labels %}<th scope="col" class="cdash-label">{{ label }}</th>{% endfor %}
+        </tr></thead>
+        <tbody>
+          {% for row in form.grid_rows %}
+          <tr{% if forloop.last %} class="edition-table__new"{% endif %}>
+            <td>
+              <label class="visually-hidden" for="{{ row.year.id_for_label }}">{% translate "Année" %}</label>
+              {{ row.year }}
+              {% for error in row.year.errors %}<p class="commodity-error" role="alert">{{ error }}</p>{% endfor %}
+            </td>
+            {% for cell in row.cells %}
+            <td>
+              <label class="visually-hidden" for="{{ cell.id_for_label }}">{{ cell.label }}</label>
+              {{ cell }}
+              {% for error in cell.errors %}<p class="commodity-error" role="alert">{{ error }}</p>{% endfor %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    <div class="cdash-card__body">
+      <p class="cdash-help">{% translate "En tCO₂e. La page ESG retient les scopes 1 et 2 détaillés s'ils existent, sinon le Scope 1+2, plus le Scope 3 ; un total 1+2+3 ou non défini ne compte que s'il est seul." %}</p>
+      {% if card.can_edit %}<p class="cdash-help" data-edit-only>{% translate "Videz une cellule pour supprimer la valeur ; videz l'année et ses cellules pour retirer la ligne. La dernière ligne sert à ajouter une année." %}</p>{% endif %}
+    </div>
+{% include "dashboard/edition/_card_close.html" %}
+{% endwith %}
