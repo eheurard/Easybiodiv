@@ -1,5 +1,5 @@
 {% extends "dashboard/edition/detail_base.html" %}
-{% load i18n %}
+{% load i18n edition %}
 
 {% block side %}
 {% include "dashboard/edition/_card.html" with card=cards.identite %}
@@ -28,7 +28,7 @@
         {% for asset in assets %}
         <tr>
           <td><a href="{% url 'dashboard:asset_detail' asset.pk %}">{{ asset.name }}</a></td>
-          <td>{{ asset.get_type_display }}</td>
+          <td>{{ asset.type|asset_type }}</td>
           <td>{{ asset.subnational_region.name|default:"—" }}</td>
         </tr>
         {% endfor %}

@@ -1189,3 +1189,64 @@
   min-width: 72px;
   text-align: left;
 }
+
+/* ─── Fiche actif : mini-carte, jauges de risque ─────────────────────────── */
+.edition-minimap {
+  height: 180px;
+  border-bottom: var(--border-card);
+}
+
+.edition-minimap__fallback {
+  margin: 12px 20px 0;
+}
+
+.edition-gauges {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.edition-gauge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 1.2fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.edition-gauge dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.edition-gauge__track {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-container);
+  overflow: hidden;
+}
+
+.edition-gauge__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--color-primary);
+}
+
+.edition-gauge__value {
+  min-width: 2.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-surface);
+}
+
+/* ─── Liste des actifs : pagination ──────────────────────────────────────── */
+.edition-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}

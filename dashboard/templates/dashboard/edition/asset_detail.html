@@ -1,0 +1,18 @@
+{% extends "dashboard/edition/detail_base.html" %}
+{% load static %}
+
+{% block detail_css %}<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css">{% endblock %}
+
+{% block side %}
+{% include "dashboard/edition/_card.html" with card=cards.identite %}
+{% include "dashboard/edition/_card.html" with card=cards.localisation %}
+{% include "dashboard/edition/_card.html" with card=cards.zone_sensible %}
+{% endblock %}
+
+{% block main %}
+{% include "dashboard/edition/_card.html" with card=cards.dependances %}
+{% include "dashboard/edition/_card.html" with card=cards.aleas %}
+{% include "dashboard/edition/_card.html" with card=cards.detenteurs %}
+{% endblock %}
+
+{% block detail_js %}<script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js" defer></script>{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "dashboard/edition/list_base.html" %}
+{% load i18n edition %}
+
+{% block list_title %}{% translate "Actifs" %}{% endblock %}
+{% block heading %}{% translate "Actifs" %}{% endblock %}
+{% block list_label %}{% translate "Liste des actifs" %}{% endblock %}
+{% block filters %}
+<label class="form-label" for="edition-country">{% translate "Pays" %}</label>
+<select id="edition-country" name="pays" class="form-input">
+  <option value="">{% translate "Tous" %}</option>
+  {% for pk, name in countries %}<option value="{{ pk }}"{% if pk == country %} selected{% endif %}>{{ name }}</option>{% endfor %}
+</select>
+{% endblock %}
+{% block create_button %}<a class="btn btn--primary" href="{% url 'dashboard:asset_create' %}">{% translate "Nouvel actif" %}</a>{% endblock %}
+{% block head %}
+<th scope="col">{% translate "Nom" %}</th>
+<th scope="col">{% translate "Type" %}</th>
+<th scope="col">{% translate "Pays" %}</th>
+<th scope="col">{% translate "Région" %}</th>
+<th scope="col" class="commodity-table__num">{% translate "Détenteurs" %}</th>
+{% endblock %}
+{% block body %}
+{% for asset in rows %}
+<tr>
+  <th scope="row"><a href="{% url 'dashboard:asset_detail' asset.pk %}">{{ asset.name }}</a></th>
+  <td>{{ asset.type|asset_type }}</td>
+  <td>{{ asset.country.name }}</td>
+  <td>{{ asset.subnational_region.name|default:"—" }}</td>
+  <td class="commodity-table__num">{{ asset.holder_count }}</td>
+</tr>
+{% endfor %}
+{% endblock %}
+{% block pagination %}
+{% if page.has_other_pages %}
+<nav class="edition-pager" aria-label="{% translate 'Pagination' %}">
+  {% if page.has_previous %}<a class="btn btn--secondary" href="{{ page_prefix }}{{ page.previous_page_number }}">{% translate "Précédent" %}</a>{% endif %}
+  <span class="cdash-meta">{% blocktranslate with n=page.number total=page.paginator.num_pages count count=page.paginator.count %}Page {{ n }} sur {{ total }} · {{ count }} actif{% plural %}Page {{ n }} sur {{ total }} · {{ count }} actifs{% endblocktranslate %}</span>
+  {% if page.has_next %}<a class="btn btn--secondary" href="{{ page_prefix }}{{ page.next_page_number }}">{% translate "Suivant" %}</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

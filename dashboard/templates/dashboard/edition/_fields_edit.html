@@ -1,0 +1,14 @@
+{% load i18n %}{# Partie édition d'une carte de champs ; attend `card` et `form`. #}
+      {% if card.can_edit %}
+      <div class="cdash-fields" data-edit-only>
+        {% for field in form.visible_fields %}
+        <div class="cdash-field{% if field.widget_type == 'checkbox' %} cdash-field--check{% endif %}">
+          <label class="cdash-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<p class="cdash-help">{{ field.help_text }}</p>{% endif %}
+          {% for error in field.errors %}<p class="commodity-error" role="alert">{{ error }}</p>{% endfor %}
+        </div>
+        {% endfor %}
+        {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+      </div>
+      {% endif %}

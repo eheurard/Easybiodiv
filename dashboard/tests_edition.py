@@ -548,3 +548,114 @@ class OwnershipCardTests(TestCase):
         response = self.client.get(reverse('dashboard:company_detail', args=[self.acme.pk]))
         self.assertContains(response, '75%')
         self.assertContains(response, reverse('dashboard:asset_detail', args=[self.usine.pk]))
+
+
+class AssetSheetTests(TestCase):
+    def setUp(self):
+        self.creator, self.subscriber = _users()
+        self.fr = _country()
+        self.es = _country('Espagne')
+        self.idf = SubnationalRegion.objects.create(name='IDF', country=self.fr)
+        self.madrid = SubnationalRegion.objects.create(name='Madrid', country=self.es)
+        self.usine = Asset.objects.create(name='Usine', latitude=48.8, longitude=2.3,
+                                          country=self.fr, subnational_region=self.idf)
+        self.detail = reverse('dashboard:asset_detail', args=[self.usine.pk])
+        self.client.force_login(self.creator)
+
+    def _card(self, key):
+        return reverse('dashboard:asset_card', args=[self.usine.pk, key])
+
+    def _location(self, **extra):
+        data = {'latitude': '45,5', 'longitude': '4,8', 'country': self.fr.pk,
+                'subnational_region': self.idf.pk}
+        data.update(extra)
+        return data
+
+    def test_list_paginated_by_50(self):
+        Asset.objects.bulk_create(
+            Asset(name=f'Site {i:02}', latitude=0, longitude=0, country=self.es)
+            for i in range(50))
+        response = self.client.get(reverse('dashboard:asset_list'))
+        self.assertEqual(len(response.context['rows']), 50)
+        self.assertContains(response, '?page=2')
+
+    def test_list_filtered_by_country_keeps_filter_in_pagination(self):
+        Asset.objects.bulk_create(
+            Asset(name=f'Site {i:02}', latitude=0, longitude=0, country=self.es)
+            for i in range(51))
+        response = self.client.get(reverse('dashboard:asset_list'), {'pays': self.es.pk})
+        self.assertNotContains(response, reverse('dashboard:asset_detail', args=[self.usine.pk]))
+        self.assertContains(response, f'pays={self.es.pk}&amp;page=2')
+
+    def test_list_holder_count(self):
+        Ownership.objects.create(asset=self.usine, company=Company.objects.create(name='A'),
+                                 share='1')
+        response = self.client.get(reverse('dashboard:asset_list'))
+        self.assertEqual(response.context['rows'][0].holder_count, 1)
+
+    def test_location_saved(self):
+        response = self.client.post(self._card('localisation'), self._location())
+        self.assertEqual(response.status_code, 302)
+        self.usine.refresh_from_db()
+        self.assertEqual((self.usine.latitude, self.usine.longitude), (45.5, 4.8))
+
+    def test_region_of_other_country_rejected(self):
+        response = self.client.post(self._card('localisation'),
+                                    self._location(subnational_region=self.madrid.pk))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "appartient pas au pays")
+        self.usine.refresh_from_db()
+        self.assertEqual(self.usine.subnational_region, self.idf)
+
+    def test_latitude_out_of_range_rejected(self):
+        response = self.client.post(self._card('localisation'), self._location(latitude='95'))
+        self.assertEqual(response.status_code, 200)
+
+    def test_risk_out_of_range_rejected(self):
+        data = {name: '0' for name in (
+            'risk_water_stress', 'risk_wildfire', 'risk_cyclone', 'risk_drought',
+            'risk_flood', 'risk_coastal_inundation', 'risk_heatwave',
+            'risk_temperature_variation', 'risk_precipitation_variation')}
+        response = self.client.post(self._card('aleas'), {**data, 'risk_flood': '6'})
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post(self._card('aleas'), {**data, 'risk_flood': '3,5'})
+        self.assertEqual(response.status_code, 302)
+        self.usine.refresh_from_db()
+        self.assertEqual(self.usine.risk_flood, 3.5)
+
+    def test_sensitive_zone_saved(self):
+        response = self.client.post(self._card('zone-sensible'), {
+            'near_sensitive_zone': 'on', 'sensitive_zone_type': 'NATURA_2000',
+            'sensitive_zone_name': 'Marais', 'sensitive_zone_area_ha': '12'})
+        self.assertEqual(response.status_code, 302)
+        self.usine.refresh_from_db()
+        self.assertTrue(self.usine.near_sensitive_zone)
+
+    def test_holders_card_reuses_ownership_rules(self):
+        acme = Company.objects.create(name='Acme')
+        Ownership.objects.create(asset=self.usine, company=acme, share='1', start_year=2020)
+        response = self.client.post(self._card('detenteurs'), formset_data('holders', [
+            {'company': acme.pk, 'share': '0,5', 'start_year': '2021', 'end_year': '',
+             'description': ''}]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Ownership.objects.count(), 1)
+
+    def test_create_asset_requires_coordinates(self):
+        url = reverse('dashboard:asset_create')
+        data = {'name': 'Mine', 'type': 'Mine', 'description': '', 'latitude': '',
+                'longitude': '1', 'country': self.es.pk, 'subnational_region': ''}
+        self.assertEqual(self.client.post(url, data).status_code, 200)
+        response = self.client.post(url, {**data, 'latitude': '40,4'})
+        mine = Asset.objects.get(name='Mine')
+        self.assertRedirects(response, reverse('dashboard:asset_detail', args=[mine.pk]),
+                             fetch_redirect_response=False)
+
+    def test_minimap_container_present(self):
+        response = self.client.get(self.detail)
+        self.assertContains(response, 'id="asset-minimap"')
+        self.assertContains(response, 'data-lat="48.8"')
+        self.assertContains(response, 'maplibre-gl')
+
+    def test_region_options_tagged_with_country(self):
+        response = self.client.get(self.detail)
+        self.assertContains(response, f'data-country="{self.es.pk}"')

@@ -5,6 +5,7 @@ libellés passent ici par `gettext_lazy`.
 """
 from django import forms
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import Count
 from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.utils.translation import gettext_lazy as _l
@@ -548,3 +549,183 @@ def asset_choices():
 
 def company_choices():
     return [('', '—')] + list(Company.objects.order_by('name').values_list('pk', 'name'))
+
+
+# ── Actif ─────────────────────────────────────────────────────────────────────
+
+ASSET_TYPE_LABELS = {
+    'Airport': _l('Aéroport'), 'Mine': _l('Mine'), 'Aluminium': _l('Aluminium'),
+    'Factory': _l('Usine'), 'Forest': _l('Forêt'), 'Office': _l('Bureau'),
+    'Paper': _l('Papeterie'), 'Refinery': _l('Raffinerie'),
+    'Renewable': _l('Énergie renouvelable'), 'Smelter': _l('Fonderie'),
+}
+ASSET_LABELS = {
+    'name': _l('Nom'), 'description': _l('Description'), 'type': _l('Type de site'),
+    'latitude': _l('Latitude'), 'longitude': _l('Longitude'), 'country': _l('Pays'),
+    'subnational_region': _l('Région infranationale'),
+    'near_sensitive_zone': _l("Proche d'une zone sensible"),
+    'sensitive_zone_type': _l('Type de zone sensible'),
+    'sensitive_zone_name': _l('Nom de la zone sensible'),
+    'sensitive_zone_area_ha': _l('Surface de la zone sensible (ha)'),
+}
+DEPENDENCY_RISKS = {
+    'risk_water': _l('Approvisionnement en eau'),
+    'risk_pollination': _l('Pollinisation'),
+    'risk_soil_quality': _l('Qualité des sols'),
+    'risk_carbon_sequestration': _l('Séquestration carbone'),
+    'risk_water_purification': _l("Épuration de l'eau"),
+    'risk_pest_control': _l('Contrôle des ravageurs'),
+}
+PHYSICAL_HAZARDS = {
+    'risk_water_stress': _l('Stress hydrique'),
+    'risk_wildfire': _l('Feu de forêt'),
+    'risk_cyclone': _l('Cyclone'),
+    'risk_drought': _l('Sécheresse'),
+    'risk_flood': _l('Inondation'),
+    'risk_coastal_inundation': _l('Submersion côtière'),
+    'risk_heatwave': _l('Canicule'),
+    'risk_temperature_variation': _l('Variation de température'),
+    'risk_precipitation_variation': _l('Variation des précipitations'),
+}
+RISK_MAX = 5
+
+
+class RegionSelect(forms.Select):
+    """Options de région marquées data-country : le JS les filtre selon le pays."""
+
+    def __init__(self, *args, country_of=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.country_of = country_of or {}
+
+    def create_option(self, name, value, *args, **kwargs):
+        option = super().create_option(name, value, *args, **kwargs)
+        country = self.country_of.get(str(value))
+        if country is not None:
+            option['attrs']['data-country'] = country
+        return option
+
+
+class AssetIdentityForm(EditionModelForm):
+    class Meta:
+        model = Asset
+        fields = ('name', 'description', 'type')
+        labels = ASSET_LABELS
+        widgets = {'description': forms.Textarea}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['type'].choices = list(ASSET_TYPE_LABELS.items())
+
+
+class AssetLocationForm(EditionModelForm):
+    """Coordonnées, pays et région ; la région doit appartenir au pays."""
+
+    class Meta:
+        model = Asset
+        fields = ('latitude', 'longitude', 'country', 'subnational_region')
+        labels = ASSET_LABELS
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        regions = SubnationalRegion.objects.select_related('country').order_by(
+            'country__name', 'name')
+        country_of, groups = {}, {}
+        for region in regions:
+            country_of[str(region.pk)] = region.country_id
+            groups.setdefault(region.country.name, []).append((region.pk, region.name))
+        field = self.fields['subnational_region']
+        field.widget = RegionSelect(attrs={'class': 'form-input', 'data-region-for': 'country'},
+                                    country_of=country_of)
+        field.choices = [('', '—')] + list(groups.items())
+        self.fields['country'].queryset = Country.objects.order_by('name')
+
+    def clean_latitude(self):
+        value = self.cleaned_data['latitude']
+        if not -90 <= value <= 90:
+            raise ValidationError(_l('La latitude doit être comprise entre -90 et 90.'))
+        return value
+
+    def clean_longitude(self):
+        value = self.cleaned_data['longitude']
+        if not -180 <= value <= 180:
+            raise ValidationError(_l('La longitude doit être comprise entre -180 et 180.'))
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        country, region = cleaned.get('country'), cleaned.get('subnational_region')
+        if country and region and region.country_id != country.pk:
+            self.add_error('subnational_region',
+                           _l("Cette région n'appartient pas au pays choisi."))
+        return cleaned
+
+
+class AssetCreateForm(AssetLocationForm):
+    class Meta:
+        model = Asset
+        fields = ('name', 'type', 'description', 'latitude', 'longitude', 'country',
+                  'subnational_region')
+        labels = ASSET_LABELS
+        widgets = {'description': forms.Textarea}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['type'].choices = list(ASSET_TYPE_LABELS.items())
+
+
+SENSITIVE_ZONE_DEPENDENT = ('sensitive_zone_type', 'sensitive_zone_name',
+                            'sensitive_zone_area_ha')
+
+
+class AssetSensitiveZoneForm(EditionModelForm):
+    """Zone sensible ; les champs dépendants sont vidés quand la case est décochée."""
+
+    class Meta:
+        model = Asset
+        fields = ('near_sensitive_zone',) + SENSITIVE_ZONE_DEPENDENT
+        labels = ASSET_LABELS
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in SENSITIVE_ZONE_DEPENDENT:
+            self.fields[name].widget.attrs['data-depends-on'] = 'near_sensitive_zone'
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get('near_sensitive_zone'):
+            cleaned.update(sensitive_zone_type='', sensitive_zone_name='',
+                           sensitive_zone_area_ha=0)
+        return cleaned
+
+
+class AssetRiskForm(EditionModelForm):
+    """Scores de risque sur une échelle de 0 à 5, affichés en jauge."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.validators += [MinValueValidator(0), MaxValueValidator(RISK_MAX)]
+            field.help_text = _l('De 0 à 5.')
+
+    def gauges(self):
+        """Lecture : [(libellé, valeur affichée, pourcentage de la jauge)]."""
+        rows = []
+        for name, field in self.fields.items():
+            value = getattr(self.instance, name) or 0
+            percent = max(0, min(100, value / RISK_MAX * 100))
+            rows.append((field.label, format_factor(value), round(percent)))
+        return rows
+
+
+class AssetDependencyRiskForm(AssetRiskForm):
+    class Meta:
+        model = Asset
+        fields = tuple(DEPENDENCY_RISKS)
+        labels = DEPENDENCY_RISKS
+
+
+class AssetHazardForm(AssetRiskForm):
+    class Meta:
+        model = Asset
+        fields = tuple(PHYSICAL_HAZARDS)
+        labels = PHYSICAL_HAZARDS
