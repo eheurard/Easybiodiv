@@ -10,6 +10,11 @@
   <option value="">{% translate "Tous" %}</option>
   {% for pk, name in countries %}<option value="{{ pk }}"{% if pk == country %} selected{% endif %}>{{ name }}</option>{% endfor %}
 </select>
+<label class="form-label" for="edition-company">{% translate "Détenu par" %}</label>
+<select id="edition-company" name="entreprise" class="form-input">
+  <option value="">{% translate "Toutes les entreprises" %}</option>
+  {% for pk, name in companies %}<option value="{{ pk }}"{% if pk == company %} selected{% endif %}>{{ name }}</option>{% endfor %}
+</select>
 {% endblock %}
 {% block create_button %}<a class="btn btn--primary" href="{% url 'dashboard:asset_create' %}">{% translate "Nouvel actif" %}</a>{% endblock %}
 {% block head %}

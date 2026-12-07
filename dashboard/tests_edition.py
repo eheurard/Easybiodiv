@@ -588,6 +588,30 @@ class AssetSheetTests(TestCase):
         self.assertNotContains(response, reverse('dashboard:asset_detail', args=[self.usine.pk]))
         self.assertContains(response, f'pays={self.es.pk}&amp;page=2')
 
+    def test_list_filtered_by_owning_company(self):
+        acme = Company.objects.create(name='Acme')
+        mine = Asset.objects.create(name='Mine', latitude=0, longitude=0, country=self.es)
+        sold = Asset.objects.create(name='Vendu', latitude=0, longitude=0, country=self.es)
+        Ownership.objects.create(asset=mine, company=acme, share='0.5')
+        Ownership.objects.create(asset=sold, company=acme, share='1', end_year=2020)
+        response = self.client.get(reverse('dashboard:asset_list'), {'entreprise': acme.pk})
+        self.assertEqual([a.pk for a in response.context['rows']], [mine.pk])
+        self.assertContains(response, f'<option value="{acme.pk}" selected>')
+
+    def test_list_company_filter_kept_in_pagination(self):
+        acme = Company.objects.create(name='Acme')
+        for index in range(51):
+            asset = Asset.objects.create(name=f'Site {index:02}', latitude=0, longitude=0,
+                                         country=self.es)
+            Ownership.objects.create(asset=asset, company=acme, share='1')
+        response = self.client.get(reverse('dashboard:asset_list'),
+                                   {'pays': self.es.pk, 'entreprise': acme.pk})
+        self.assertContains(response, f'pays={self.es.pk}&amp;entreprise={acme.pk}&amp;page=2')
+
+    def test_list_invalid_company_filter_ignored(self):
+        response = self.client.get(reverse('dashboard:asset_list'), {'entreprise': 'abc'})
+        self.assertEqual(len(response.context['rows']), 1)
+
     def test_list_holder_count(self):
         Ownership.objects.create(asset=self.usine, company=Company.objects.create(name='A'),
                                  share='1')

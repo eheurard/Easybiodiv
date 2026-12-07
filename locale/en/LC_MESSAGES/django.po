@@ -3772,3 +3772,11 @@ msgstr "New row"
 #: dashboard/templates/dashboard/edition/_tabs.html
 msgid "Données à éditer"
 msgstr "Data to edit"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+msgid "Détenu par"
+msgstr "Owned by"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+msgid "Toutes les entreprises"
+msgstr "All companies"
