@@ -1,0 +1,17 @@
+{% extends "dashboard/edition/detail_base.html" %}
+{% load i18n %}
+
+{% block side %}
+{% include "dashboard/edition/_card.html" with card=cards.identite %}
+{% include "dashboard/edition/_card.html" with card=cards.salaries %}
+{% include "dashboard/edition/_card.html" with card=cards.politiques %}
+<p class="cdash-meta edition-note">
+  {% translate "Les flux (production, approvisionnement, consommations) se modifient dans la" %}
+  <a href="{% url 'dashboard:flow_map' %}">{% translate "Carte des flux" %}</a>.
+</p>
+{% endblock %}
+
+{% block main %}
+{% include "dashboard/edition/_card.html" with card=cards.chiffre_affaires %}
+{% include "dashboard/edition/_card.html" with card=cards.ca_sous_secteurs %}
+{% endblock %}

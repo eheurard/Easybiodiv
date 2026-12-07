@@ -69,7 +69,11 @@ def _choice_label(field, value):
 
 
 def display_value(form, name):
-    """Valeur de l'instance pour le champ `name`, formatée pour la lecture."""
+    """Valeur de l'instance pour le champ `name`, formatée pour la lecture. Un
+    formulaire peut fournir `display_<name>()` pour un affichage propre."""
+    custom = getattr(form, f'display_{name}', None)
+    if custom is not None:
+        return custom() or EMPTY
     field = form.fields[name]
     value = getattr(form.instance, name, None)
     if value is None or value == '':

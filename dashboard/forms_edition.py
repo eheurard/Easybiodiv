@@ -11,7 +11,10 @@ from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import gettext, ngettext
 
 from .forms_commodities import DEPENDENCY_LABELS, DEPENDENCY_ORDER
-from .models import Country, Sector, SectorCreditProfile, SubnationalRegion, SubSector
+from .models import (
+    Company, Company_Policy, Company_Revenue, Company_Revenue_Sector, Country, Currency,
+    ESG_data, Policy_Level, Sector, SectorCreditProfile, SubnationalRegion, SubSector,
+)
 
 
 class EditionFormMixin:
@@ -250,3 +253,147 @@ class BaseSubSectorFormSet(BaseInlineFormSet):
 SubSectorFormSet = inlineformset_factory(
     Sector, SubSector, form=SubSectorForm, formset=BaseSubSectorFormSet,
     extra=1, can_delete=True)
+
+
+# ── Entreprise ────────────────────────────────────────────────────────────────
+
+NO_IDENTIFIER = '0'  # valeur par défaut du modèle pour un ISIN ou un ticker absent
+
+
+class CompanyForm(EditionModelForm):
+    """Identité d'une entreprise ; ISIN et ticker facultatifs (« 0 » en base si vides)."""
+
+    isin = forms.CharField(required=False, max_length=255, label=_l('Code ISIN'))
+    ticker = forms.CharField(required=False, max_length=255, label=_l('Ticker boursier'))
+
+    class Meta:
+        model = Company
+        fields = ('name', 'description', 'isin', 'ticker')
+        widgets = {'description': forms.Textarea}
+        labels = {'name': _l('Nom'), 'description': _l('Description')}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ('isin', 'ticker'):
+            if self.initial.get(name) == NO_IDENTIFIER:
+                self.initial[name] = ''
+
+    def clean_isin(self):
+        return self.cleaned_data['isin'].strip() or NO_IDENTIFIER
+
+    def clean_ticker(self):
+        return self.cleaned_data['ticker'].strip() or NO_IDENTIFIER
+
+    def display_isin(self):
+        return '' if self.instance.isin == NO_IDENTIFIER else self.instance.isin
+
+    def display_ticker(self):
+        return '' if self.instance.ticker == NO_IDENTIFIER else self.instance.ticker
+
+
+class EmployeeForm(EditionModelForm):
+    class Meta:
+        model = ESG_data
+        fields = ('year', 'employees_number')
+        labels = {'year': _l('Exercice'), 'employees_number': _l('Nombre de salariés')}
+
+
+def policy_level_choices():
+    """Niveaux de politique groupés par « type › sous-catégorie »."""
+    groups = {}
+    levels = Policy_Level.objects.select_related('subcategory__policy_type').order_by(
+        'subcategory__policy_type__name', 'subcategory__name', 'name')
+    for level in levels:
+        subcategory = level.subcategory
+        group = f'{subcategory.policy_type.name} › {subcategory.name}'
+        groups.setdefault(group, []).append((level.pk, level.name))
+    return [('', '—')] + list(groups.items())
+
+
+def subsector_choices():
+    """Sous-secteurs groupés par secteur."""
+    groups = {}
+    for subsector in SubSector.objects.select_related('sector').order_by('sector__name', 'name'):
+        groups.setdefault(subsector.sector.name, []).append((subsector.pk, subsector.name))
+    return [('', '—')] + list(groups.items())
+
+
+class PolicyForm(EditionModelForm):
+    class Meta:
+        model = Company_Policy
+        fields = ('policy_level', 'policy_date', 'comment')
+        labels = {'policy_level': _l('Niveau de politique'),
+                  'policy_date': _l("Date d'adoption"), 'comment': _l('Commentaire')}
+        widgets = {'policy_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+                   'comment': forms.Textarea(attrs={'rows': 1})}
+
+    def __init__(self, *args, level_choices=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['policy_level'].required = True
+        if level_choices is not None:
+            self.fields['policy_level'].choices = level_choices
+
+
+class RevenueForm(EditionModelForm):
+    """Chiffre d'affaires annuel ; la devise se choisit parmi les codes `Currency`, la
+    valeur courante restant proposée si elle n'y figure pas."""
+
+    currency = forms.ChoiceField(label=_l('Devise'))
+
+    class Meta:
+        model = Company_Revenue
+        fields = ('year', 'revenue', 'evic', 'ebitda', 'currency')
+        labels = {'year': _l('Exercice'), 'revenue': _l("Chiffre d'affaires"),
+                  'evic': _l('EVIC'), 'ebitda': _l('EBITDA')}
+
+    def __init__(self, *args, currency_codes=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        codes = list(currency_codes)
+        current = self.instance.currency
+        if current and current not in codes:
+            codes.append(current)
+        self.fields['currency'].choices = [('', '—')] + [(code, code) for code in codes]
+
+
+class SubsectorRevenueForm(EditionModelForm):
+    class Meta:
+        model = Company_Revenue_Sector
+        fields = ('year', 'subsector', 'revenue')
+        labels = {'year': _l('Exercice'), 'subsector': _l('Sous-secteur'),
+                  'revenue': _l("Chiffre d'affaires")}
+
+    def __init__(self, *args, subsector_options=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if subsector_options is not None:
+            self.fields['subsector'].choices = subsector_options
+
+
+class OrderedInlineFormSet(BaseInlineFormSet):
+    """Lignes triées par `ordering` (classe), plus récentes d'abord pour les années."""
+
+    ordering = ('-year',)
+
+    def get_queryset(self):
+        return super().get_queryset().order_by(*self.ordering)
+
+
+class PolicyInlineFormSet(OrderedInlineFormSet):
+    ordering = ('policy_date',)
+
+
+EmployeeFormSet = inlineformset_factory(
+    Company, ESG_data, form=EmployeeForm, formset=OrderedInlineFormSet,
+    extra=1, can_delete=True)
+PolicyFormSet = inlineformset_factory(
+    Company, Company_Policy, form=PolicyForm, formset=PolicyInlineFormSet,
+    extra=1, can_delete=True)
+RevenueFormSet = inlineformset_factory(
+    Company, Company_Revenue, form=RevenueForm, formset=OrderedInlineFormSet,
+    extra=1, can_delete=True)
+SubsectorRevenueFormSet = inlineformset_factory(
+    Company, Company_Revenue_Sector, form=SubsectorRevenueForm, formset=OrderedInlineFormSet,
+    extra=1, can_delete=True)
+
+
+def currency_codes():
+    return list(Currency.objects.order_by('code').values_list('code', flat=True))

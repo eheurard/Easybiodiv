@@ -6,8 +6,10 @@ from django.urls import reverse
 
 from .edition_cards import display_value
 from .models import (
-    Asset, CharacterizationFactor, Commodity, Company, Company_Revenue_Sector, Country,
-    ImpactCategory, ImpactMethod, Sector, SectorCreditProfile, SubnationalRegion, SubSector,
+    Asset, CharacterizationFactor, Commodity, Company, Company_Policy, Company_Revenue,
+    Company_Revenue_Sector, Country, Currency, ESG_data, ImpactCategory, ImpactMethod,
+    Ownership, Policy_Level, Policy_Subcategory, Policy_Type, Sector, SectorCreditProfile,
+    SubnationalRegion, SubSector,
 )
 from .testing import formset_data
 
@@ -294,5 +296,95 @@ class SectorSheetTests(TestCase):
         response = self.client.post(url, {'name': 'Mines', 'NACE_code': 'B'})
         mines = Sector.objects.get(name='Mines')
         self.assertRedirects(response, reverse('dashboard:sector_detail', args=[mines.pk]),
+                             fetch_redirect_response=False)
+        self.assertEqual(self.client.post(url, {'name': ''}).status_code, 200)
+
+
+class CompanySheetTests(TestCase):
+    def setUp(self):
+        self.creator, self.subscriber = _users()
+        self.acme = Company.objects.create(name='Acme', isin='FR0000000001', ticker='ACM')
+        Currency.objects.create(code='EUR', name='Euro', symbol='€')
+        Company_Revenue.objects.create(company=self.acme, year=2024, revenue=100,
+                                       currency='XYZ')
+        usine = Asset.objects.create(name='Usine', latitude=1, longitude=1,
+                                     country=_country())
+        Ownership.objects.create(asset=usine, company=self.acme, share='1')
+        self.subsector = SubSector.objects.create(
+            name='Céréales', sector=Sector.objects.create(name='Agriculture'))
+        subcategory = Policy_Subcategory.objects.create(
+            name='Eau', policy_type=Policy_Type.objects.create(name='Environnement'))
+        self.level = Policy_Level.objects.create(subcategory=subcategory, name='Engagé',
+                                                 score=1)
+        self.detail = reverse('dashboard:company_detail', args=[self.acme.pk])
+        self.client.force_login(self.creator)
+
+    def _card(self, key):
+        return reverse('dashboard:company_card', args=[self.acme.pk, key])
+
+    def test_list_columns(self):
+        response = self.client.get(reverse('dashboard:company_list'))
+        self.assertContains(response, 'FR0000000001')
+        row = response.context['rows'][0]
+        self.assertEqual((row.asset_count, row.last_revenue_year), (1, 2024))
+
+    def test_identity_saved(self):
+        response = self.client.post(self._card('identite'), {
+            'name': 'Acme SA', 'description': '', 'isin': 'FR1', 'ticker': 'ACM'})
+        self.assertEqual(response.status_code, 302)
+        self.acme.refresh_from_db()
+        self.assertEqual(self.acme.name, 'Acme SA')
+
+    def test_revenue_row_added_with_currency(self):
+        existing = Company_Revenue.objects.get()
+        response = self.client.post(self._card('chiffre-affaires'), formset_data('revenues', [
+            {'id': existing.pk, 'year': '2024', 'revenue': '100', 'evic': '0', 'ebitda': '0',
+             'currency': 'XYZ'},
+            {'year': '2025', 'revenue': '1234,5', 'evic': '0', 'ebitda': '0',
+             'currency': 'EUR'}], initial=1))
+        self.assertEqual(response.status_code, 302)
+        added = Company_Revenue.objects.get(year=2025)
+        self.assertEqual((added.revenue, added.currency), (1234.5, 'EUR'))
+
+    def test_revenue_keeps_unknown_currency(self):
+        self.assertContains(self.client.get(self.detail), '<option value="XYZ" selected>')
+
+    def test_employees_duplicate_year_rejected(self):
+        response = self.client.post(self._card('salaries'), formset_data('employees', [
+            {'year': '2024', 'employees_number': '10'},
+            {'year': '2024', 'employees_number': '12'}]))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(ESG_data.objects.exists())
+
+    def test_employees_saved(self):
+        self.client.post(self._card('salaries'), formset_data('employees', [
+            {'year': '2024', 'employees_number': '10'}]))
+        self.assertEqual(ESG_data.objects.get().employees_number, 10)
+
+    def test_policy_duplicate_level_rejected(self):
+        row = {'policy_level': self.level.pk, 'policy_date': '2026-01-01', 'comment': ''}
+        response = self.client.post(self._card('politiques'),
+                                    formset_data('policies', [row, row]))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Company_Policy.objects.exists())
+
+    def test_policy_saved(self):
+        self.client.post(self._card('politiques'), formset_data('policies', [
+            {'policy_level': self.level.pk, 'policy_date': '2026-01-01', 'comment': 'ok'}]))
+        self.assertEqual(Company_Policy.objects.get().policy_level, self.level)
+
+    def test_revenue_by_subsector_saved(self):
+        response = self.client.post(self._card('ca-sous-secteurs'), formset_data(
+            'subsector_revenues', [{'year': '2024', 'subsector': self.subsector.pk,
+                                    'revenue': '40'}]))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Company_Revenue_Sector.objects.get().revenue, 40)
+
+    def test_create_company(self):
+        url = reverse('dashboard:company_create')
+        response = self.client.post(url, {'name': 'Beta', 'description': '', 'isin': '',
+                                          'ticker': ''})
+        beta = Company.objects.get(name='Beta')
+        self.assertRedirects(response, reverse('dashboard:company_detail', args=[beta.pk]),
                              fetch_redirect_response=False)
         self.assertEqual(self.client.post(url, {'name': ''}).status_code, 200)

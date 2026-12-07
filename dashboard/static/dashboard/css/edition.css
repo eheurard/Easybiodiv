@@ -1170,3 +1170,12 @@
   color: var(--color-primary);
   text-decoration: none;
 }
+
+.edition-note {
+  margin: 0;
+  padding: 0 4px;
+}
+
+.edition-note a {
+  color: var(--color-primary);
+}

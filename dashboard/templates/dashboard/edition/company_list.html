@@ -1,0 +1,25 @@
+{% extends "dashboard/edition/list_base.html" %}
+{% load i18n %}
+
+{% block list_title %}{% translate "Entreprises" %}{% endblock %}
+{% block heading %}{% translate "Entreprises" %}{% endblock %}
+{% block list_label %}{% translate "Liste des entreprises" %}{% endblock %}
+{% block create_button %}<a class="btn btn--primary" href="{% url 'dashboard:company_create' %}">{% translate "Nouvelle entreprise" %}</a>{% endblock %}
+{% block head %}
+<th scope="col">{% translate "Nom" %}</th>
+<th scope="col">{% translate "Code ISIN" %}</th>
+<th scope="col">{% translate "Ticker" %}</th>
+<th scope="col" class="commodity-table__num">{% translate "Actifs détenus" %}</th>
+<th scope="col" class="commodity-table__num">{% translate "Dernier CA" %}</th>
+{% endblock %}
+{% block body %}
+{% for company in rows %}
+<tr>
+  <th scope="row"><a href="{% url 'dashboard:company_detail' company.pk %}">{{ company.name }}</a></th>
+  <td>{% if company.isin != "0" %}{{ company.isin }}{% else %}—{% endif %}</td>
+  <td>{% if company.ticker != "0" %}{{ company.ticker }}{% else %}—{% endif %}</td>
+  <td class="commodity-table__num">{{ company.asset_count }}</td>
+  <td class="commodity-table__num">{{ company.last_revenue_year|default:"—" }}</td>
+</tr>
+{% endfor %}
+{% endblock %}
