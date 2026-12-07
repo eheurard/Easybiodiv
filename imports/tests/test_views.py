@@ -48,6 +48,28 @@ class ViewsAccessTest(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn('spreadsheetml', resp['Content-Type'])
 
+    def test_download_template_restricted_to_selected_sheets(self):
+        self.client.login(username='creator', password='pass')
+        resp = self.client.get(
+            reverse('imports:download_template'), {'sheets': ['Asset', 'Commodity']})
+        self.assertEqual(resp.status_code, 200)
+        wb = openpyxl.load_workbook(io.BytesIO(resp.content))
+        self.assertEqual(wb.sheetnames, ['Commodity', 'Asset', '_Référence', '_Listes'])
+
+    def test_download_template_unknown_sheet_400(self):
+        self.client.login(username='creator', password='pass')
+        resp = self.client.get(reverse('imports:download_template'), {'sheets': 'Nope'})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_index_shows_sheet_picker_by_category(self):
+        self.client.login(username='creator', password='pass')
+        resp = self.client.get(reverse('imports:index'))
+        self.assertContains(resp, 'id="template-dialog"')
+        self.assertContains(resp, 'name="sheets" value="CharacterizationFactor"')
+        self.assertEqual(
+            [c['key'] for c in resp.context['sheet_categories']],
+            ['country', 'company', 'asset', 'commodity'])
+
     def test_upload_bad_extension_shows_error(self):
         self.client.login(username='creator', password='pass')
         f = SimpleUploadedFile('test.csv', b'name\nFrance\n', content_type='text/csv')

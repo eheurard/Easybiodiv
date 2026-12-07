@@ -10,7 +10,7 @@ from django.test import SimpleTestCase, TestCase
 from dashboard.models import Asset, ClimateScenario, Flow, LOCATED_ENDPOINTS, ScenarioVariable
 from imports.services.constants import (
     AT_LEAST_ONE_OF, CHOICE_FIELDS, DUPLICATE_CRITERIA, ENDPOINT_TYPES, FK_FIELDS, IMPORT_ORDER,
-    MODEL_KEY_TO_SOURCE, REQUIRED_FIELDS, SHEET_COLUMNS,
+    MODEL_KEY_TO_SOURCE, REQUIRED_FIELDS, SHEET_CATEGORIES, SHEET_COLUMNS,
 )
 from imports.services.excel_parser import _EXISTING_KEY_QUERIES
 from imports.services.importer import _IMPORTERS
@@ -86,6 +86,10 @@ class TablesAreConsistentTest(SimpleTestCase):
 
     def test_every_sheet_has_an_importer(self):
         self.assertEqual(set(_IMPORTERS), set(SHEET_COLUMNS))
+
+    def test_sheet_categories_hold_each_sheet_once(self):
+        grouped = [sheet for _key, _label, sheets in SHEET_CATEGORIES for sheet in sheets]
+        self.assertEqual(sorted(grouped), sorted(SHEET_COLUMNS))
 
     def test_import_order_covers_every_sheet(self):
         self.assertEqual(set(IMPORT_ORDER), set(SHEET_COLUMNS))

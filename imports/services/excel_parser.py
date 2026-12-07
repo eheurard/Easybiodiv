@@ -76,28 +76,33 @@ def _collect_file_names(wb):
     return file_names
 
 
+# model_key → (modèle, champ identifiant en base). Partagé avec les listes
+# déroulantes du template (excel_template.py).
+DB_IDENTIFIERS = {
+    'country': (Country, 'name'),
+    'subnational_region': (SubnationalRegion, 'name'),
+    'commodity': (Commodity, 'name'),
+    'policy_type': (Policy_Type, 'name'),
+    'policy_subcategory': (Policy_Subcategory, 'name'),
+    'policy_level': (Policy_Level, 'name'),
+    'currency': (Currency, 'code'),
+    'sector': (Sector, 'name'),
+    'subsector': (SubSector, 'name'),
+    'company': (Company, 'name'),
+    'asset': (Asset, 'name'),
+    'impact_category': (ImpactCategory, 'key'),
+    'climate_scenario': (ClimateScenario, 'key'),
+}
+
+
 def _build_db_name_cache():
     """
     Fetch all FK-referenced identifier sets from the DB in one go.
     Returns {model_key: {identifier_lower, …}}.
     """
-    def keys(qs, field):
-        return {str(v).lower() for v in qs.values_list(field, flat=True)}
-
     return {
-        'country': keys(Country.objects, 'name'),
-        'subnational_region': keys(SubnationalRegion.objects, 'name'),
-        'commodity': keys(Commodity.objects, 'name'),
-        'policy_type': keys(Policy_Type.objects, 'name'),
-        'policy_subcategory': keys(Policy_Subcategory.objects, 'name'),
-        'policy_level': keys(Policy_Level.objects, 'name'),
-        'currency': keys(Currency.objects, 'code'),
-        'sector': keys(Sector.objects, 'name'),
-        'subsector': keys(SubSector.objects, 'name'),
-        'company': keys(Company.objects, 'name'),
-        'asset': keys(Asset.objects, 'name'),
-        'impact_category': keys(ImpactCategory.objects, 'key'),
-        'climate_scenario': keys(ClimateScenario.objects, 'key'),
+        model_key: {str(v).lower() for v in model.objects.values_list(field, flat=True)}
+        for model_key, (model, field) in DB_IDENTIFIERS.items()
     }
 
 

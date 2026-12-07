@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="{% static 'dashboard/css/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}">
   <link rel="stylesheet" href="{% static 'legal/css/legal.css' %}">
+  <script src="{% static 'imports/js/template_picker.js' %}" defer></script>
   <style>
     #page-loader{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fbf9f4;transition:opacity .4s ease,visibility .4s ease}
     #page-loader.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
@@ -148,6 +149,129 @@
       height: 1em;
       flex-shrink: 0;
     }
+    /* ─── Modale de choix des feuilles du template ─────────────────────── */
+    .tdialog {
+      width: min(720px, calc(100vw - 32px));
+      max-height: calc(100vh - 48px);
+      margin: auto;
+      padding: 0;
+      border: var(--border-card, 1px solid #e8e0d5);
+      border-radius: var(--radius-lg, .5rem);
+      background: var(--color-surface-container-lowest, #fff);
+      color: var(--color-on-surface, #1b1c19);
+      box-shadow: var(--shadow-modal);
+    }
+    .tdialog::backdrop {
+      background: rgba(27, 28, 25, .38);
+    }
+    .tdialog__form {
+      display: flex;
+      flex-direction: column;
+      max-height: inherit;
+    }
+    .tdialog__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 20px 24px 12px;
+    }
+    .tdialog__title {
+      margin: 0 0 4px;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+    .tdialog__desc {
+      margin: 0;
+      font-size: .85rem;
+      color: var(--color-on-surface-variant, #54433e);
+    }
+    .tdialog__close {
+      padding: 0 4px;
+      border: 0;
+      background: none;
+      color: var(--color-on-surface-variant, #54433e);
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .tdialog__body {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      padding: 4px 24px 16px;
+      overflow-y: auto;
+    }
+    .tdialog__group {
+      margin: 0;
+      padding: 10px 14px 12px;
+      border: var(--border-card, 1px solid #e8e0d5);
+      border-radius: var(--radius-md, .375rem);
+      min-width: 0;
+    }
+    .tdialog__legend {
+      padding: 0 4px;
+      font-weight: 600;
+      font-size: .92rem;
+    }
+    .tdialog__sheets {
+      list-style: none;
+      margin: 6px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 4px;
+    }
+    .tdialog label {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      cursor: pointer;
+    }
+    .tdialog__sheets label {
+      font-size: .85rem;
+    }
+    .tdialog__sheets code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: .82rem;
+    }
+    .tdialog input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--color-primary, #1F7A4A);
+    }
+    .tdialog__foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 24px;
+      border-top: var(--border-card, 1px solid #e8e0d5);
+      background: var(--color-surface-container-low, #f5f3ee);
+    }
+    .tdialog__bulk,
+    .tdialog__actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn--ghost {
+      background: transparent;
+      color: var(--color-on-surface-variant, #54433e);
+      border: 1px solid transparent;
+    }
+    .btn--ghost:hover {
+      border-color: var(--color-border, #dde4d9);
+    }
+    .btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+    .tdialog button:focus-visible,
+    .tdialog input:focus-visible {
+      outline: 2px solid var(--color-primary, #1F7A4A);
+      outline-offset: 2px;
+    }
   </style>
 </head>
 <body>
@@ -198,7 +322,9 @@ Téléchargez le fichier Excel modèle, remplissez-le avec vos données,
         puis revenez sur cette page pour l'importer.
         {% endblocktranslate %}
       </p>
-      <a href="{% url 'imports:download_template' %}" class="btn btn--outline" download>
+      {# Sans JS, le lien télécharge toutes les feuilles ; avec, il ouvre la modale. #}
+      <a href="{% url 'imports:download_template' %}" class="btn btn--outline" download
+         id="template-open" aria-haspopup="dialog">
         <svg class="icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
         </svg>
@@ -252,6 +378,64 @@ Télécharge toute la base au format du template, une feuille par table.
     </div>
 
   </div>
+
+  <dialog id="template-dialog" class="tdialog" aria-labelledby="template-dialog-title">
+    <form method="get" action="{% url 'imports:download_template' %}" class="tdialog__form"
+          id="template-form">
+      <div class="tdialog__head">
+        <div>
+          <h2 class="tdialog__title" id="template-dialog-title">{% translate "Feuilles du template" %}</h2>
+          <p class="tdialog__desc">
+            {% translate "Cochez les feuilles à inclure. La feuille _Référence est toujours ajoutée." %}
+          </p>
+        </div>
+        <button type="button" class="tdialog__close" data-dialog-close
+                aria-label="{% translate 'Fermer' %}">&times;</button>
+      </div>
+
+      <div class="tdialog__body">
+        {% for category in sheet_categories %}
+        <fieldset class="tdialog__group" data-sheet-group>
+          <legend class="tdialog__legend">
+            <label>
+              <input type="checkbox" data-group-toggle checked>
+              {{ category.label }}
+            </label>
+          </legend>
+          <ul class="tdialog__sheets">
+            {% for sheet in category.sheets %}
+            <li>
+              <label>
+                <input type="checkbox" name="sheets" value="{{ sheet }}" checked>
+                <code>{{ sheet }}</code>
+              </label>
+            </li>
+            {% endfor %}
+          </ul>
+        </fieldset>
+        {% endfor %}
+      </div>
+
+      <div class="tdialog__foot">
+        <div class="tdialog__bulk">
+          <button type="button" class="btn btn--ghost" data-check-all="true">
+            {% translate "Tout cocher" %}
+          </button>
+          <button type="button" class="btn btn--ghost" data-check-all="false">
+            {% translate "Tout décocher" %}
+          </button>
+        </div>
+        <div class="tdialog__actions">
+          <button type="button" class="btn btn--ghost" data-dialog-close>
+            {% translate "Annuler" %}
+          </button>
+          <button type="submit" class="btn btn--primary" id="template-submit">
+            {% translate "Télécharger (.xlsx)" %}
+          </button>
+        </div>
+      </div>
+    </form>
+  </dialog>
 
   {% include "includes/legal_footer.html" %}
   {% include "includes/cookie_notice.html" %}

@@ -4,14 +4,15 @@ import os
 import uuid
 
 from django.conf import settings
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from .decorators import creator_required
-from .services.constants import SHEET_COLUMNS
+from .forms import TemplateSheetsForm
+from .services.constants import SHEET_CATEGORIES, SHEET_COLUMNS
 from .services.excel_export import build_full_export
 from .services.excel_parser import parse_file
 from .services.excel_template import build_template
@@ -29,15 +30,29 @@ def _xlsx_response(buffer, filename):
     return response
 
 
+def _render_index(request, **context):
+    """Page d'import, avec les catégories de feuilles de la modale du template."""
+    context['sheet_categories'] = [
+        {'key': key, 'label': label, 'sheets': sheets}
+        for key, label, sheets in SHEET_CATEGORIES
+    ]
+    return render(request, 'imports/index.html', context)
+
+
 @creator_required
 def index(request):
-    return render(request, 'imports/index.html')
+    return _render_index(request)
 
 
 @creator_required
 @require_http_methods(['GET'])
 def download_template(request):
-    return _xlsx_response(build_template(), 'easybiodiv_template.xlsx')
+    """Template vierge ; `?sheets=` (répétable) restreint les feuilles, toutes sinon."""
+    form = TemplateSheetsForm(request.GET)
+    if not form.is_valid():
+        return HttpResponseBadRequest(_('Feuille inconnue.'))
+    return _xlsx_response(
+        build_template(form.cleaned_data['sheets']), 'easybiodiv_template.xlsx')
 
 
 @creator_required
@@ -61,21 +76,17 @@ def export_all(request):
 @require_http_methods(['POST'])
 def upload(request):
     if 'excel_file' not in request.FILES:
-        return render(request, 'imports/index.html', {'error': _('Aucun fichier fourni.')})
+        return _render_index(request, error=_('Aucun fichier fourni.'))
 
     f = request.FILES['excel_file']
     if not f.name.lower().endswith('.xlsx'):
-        return render(request, 'imports/index.html', {
-            'error': _('Format invalide. Utilisez un fichier .xlsx.'),
-        })
+        return _render_index(request, error=_('Format invalide. Utilisez un fichier .xlsx.'))
 
     try:
         parsed = parse_file(f)
     except Exception:
-        return render(request, 'imports/index.html', {
-            'error': _('Fichier invalide ou corrompu. '
-                       'Vérifiez que le fichier est un .xlsx valide.'),
-        })
+        return _render_index(request, error=_('Fichier invalide ou corrompu. '
+                                              'Vérifiez que le fichier est un .xlsx valide.'))
 
     tmp_dir = os.path.join(settings.MEDIA_ROOT, 'imports', 'tmp')
     os.makedirs(tmp_dir, exist_ok=True)
@@ -145,7 +156,8 @@ def confirm(request):
     del request.session['import_key']
 
     total = sum(counts.values())
-    return render(request, 'imports/index.html', {
-        'success': _('%(total)s enregistrement(s) importé(s) avec succès.') % {'total': total},
-        'counts': counts,
-    })
+    return _render_index(
+        request,
+        success=_('%(total)s enregistrement(s) importé(s) avec succès.') % {'total': total},
+        counts=counts,
+    )

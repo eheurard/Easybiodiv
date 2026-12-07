@@ -5,6 +5,7 @@
 # qu'importées depuis dashboard.models : le contrat du fichier Excel doit rester
 # stable même si le modèle bouge. test_constants.py garde les deux alignés.
 # ---------------------------------------------------------------------------
+from django.utils.translation import gettext_lazy as _
 
 SHEET_COLUMNS = {
     # ── Référentiels géographiques et matières ────────────────────────────────
@@ -247,3 +248,19 @@ MODEL_KEY_TO_SOURCE = {
     'impact_category': (None, 'key'),
     'climate_scenario': ('ClimateScenario', 'key'),
 }
+
+# Regroupement des feuilles dans la modale de téléchargement du template
+# (imports/index.html) : (clé, libellé, feuilles). Chaque feuille de SHEET_COLUMNS
+# figure dans exactement une catégorie — test_constants.py le vérifie.
+SHEET_CATEGORIES = [
+    ('country', _('Pays'), [
+        'Country', 'SubnationalRegion', 'Currency', 'ClimateScenario', 'ScenarioVariable',
+    ]),
+    ('company', _('Entreprise'), [
+        'Company', 'Company_Revenue', 'Company_Revenue_Sector', 'Company_Policy', 'ESG_data',
+        'Sector', 'SubSector', 'SectorCreditProfile',
+        'Policy_Type', 'Policy_Subcategory', 'Policy_Level',
+    ]),
+    ('asset', _('Asset'), ['Asset', 'Ownership', 'Flow']),
+    ('commodity', _('Commodité'), ['Commodity', 'CharacterizationFactor']),
+]
