@@ -50,6 +50,16 @@
       setEditing(scope, false);
     }
   });
+  // ── Filtres des listes : envoi au choix d'une liste déroulante ──────────
+  // Le bouton reste dans la page (masqué) : la touche Entrée de la recherche en dépend.
+  document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
+    var button = form.querySelector('[data-autosubmit-button]');
+    if (button) { button.classList.add('visually-hidden'); }
+    form.addEventListener('change', function (event) {
+      if (event.target.tagName === 'SELECT') { form.submit(); }
+    });
+  });
+
   // ── Région filtrée par pays (fiche et création d'actif) ─────────────────
   function filterRegions(regionSelect) {
     var form = regionSelect.form;

@@ -4,22 +4,19 @@
 {% block list_title %}{% translate "Actifs" %}{% endblock %}
 {% block heading %}{% translate "Actifs" %}{% endblock %}
 {% block list_label %}{% translate "Liste des actifs" %}{% endblock %}
-{% block search_modifier %} commodity-search--stacked{% endblock %}
+{% block search_placeholder %}{% translate "Rechercher un actif" %}{% endblock %}
+{% block count %}{{ page.paginator.count }}{% endblock %}
 {% block filters %}
-<div class="commodity-search__field">
-  <label class="form-label" for="edition-country">{% translate "Pays" %}</label>
-  <select id="edition-country" name="pays" class="form-input">
-    <option value="">{% translate "Tous" %}</option>
-    {% for pk, name in countries %}<option value="{{ pk }}"{% if pk == country %} selected{% endif %}>{{ name }}</option>{% endfor %}
-  </select>
-</div>
-<div class="commodity-search__field">
-  <label class="form-label" for="edition-company">{% translate "Détenu par" %}</label>
-  <select id="edition-company" name="entreprise" class="form-input">
-    <option value="">{% translate "Toutes les entreprises" %}</option>
-    {% for pk, name in companies %}<option value="{{ pk }}"{% if pk == company %} selected{% endif %}>{{ name }}</option>{% endfor %}
-  </select>
-</div>
+<label class="visually-hidden" for="edition-country">{% translate "Pays" %}</label>
+<select id="edition-country" name="pays" class="form-input{% if country %} is-active{% endif %}">
+  <option value="">{% translate "Tous les pays" %}</option>
+  {% for pk, name in countries %}<option value="{{ pk }}"{% if pk == country %} selected{% endif %}>{{ name }}</option>{% endfor %}
+</select>
+<label class="visually-hidden" for="edition-company">{% translate "Détenu par" %}</label>
+<select id="edition-company" name="entreprise" class="form-input{% if company %} is-active{% endif %}">
+  <option value="">{% translate "Toutes les entreprises" %}</option>
+  {% for pk, name in companies %}<option value="{{ pk }}"{% if pk == company %} selected{% endif %}>{{ name }}</option>{% endfor %}
+</select>
 {% endblock %}
 {% block create_button %}<a class="btn btn--primary" href="{% url 'dashboard:asset_create' %}">{% translate "Nouvel actif" %}</a>{% endblock %}
 {% block head %}
@@ -40,12 +37,14 @@
 </tr>
 {% endfor %}
 {% endblock %}
-{% block pagination %}
+{% block footer %}
 {% if page.has_other_pages %}
-<nav class="edition-pager" aria-label="{% translate 'Pagination' %}">
-  {% if page.has_previous %}<a class="btn btn--secondary" href="{{ page_prefix }}{{ page.previous_page_number }}">{% translate "Précédent" %}</a>{% endif %}
-  <span class="cdash-meta">{% blocktranslate with n=page.number total=page.paginator.num_pages count count=page.paginator.count %}Page {{ n }} sur {{ total }} · {{ count }} actif{% plural %}Page {{ n }} sur {{ total }} · {{ count }} actifs{% endblocktranslate %}</span>
-  {% if page.has_next %}<a class="btn btn--secondary" href="{{ page_prefix }}{{ page.next_page_number }}">{% translate "Suivant" %}</a>{% endif %}
+<nav class="edition-list__foot" aria-label="{% translate 'Pagination' %}">
+  <span class="cdash-meta">{% blocktranslate with start=page.start_index end=page.end_index total=page.paginator.count %}{{ start }}–{{ end }} sur {{ total }}{% endblocktranslate %}</span>
+  <span class="edition-list__pager">
+    {% if page.has_previous %}<a class="btn btn--secondary" href="{{ page_prefix }}{{ page.previous_page_number }}">{% translate "Précédent" %}</a>{% endif %}
+    {% if page.has_next %}<a class="btn btn--secondary" href="{{ page_prefix }}{{ page.next_page_number }}">{% translate "Suivant" %}</a>{% endif %}
+  </span>
 </nav>
 {% endif %}
 {% endblock %}

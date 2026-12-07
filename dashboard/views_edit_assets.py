@@ -78,7 +78,7 @@ def asset_list(request):
         ('q', query), ('pays', country or ''), ('entreprise', company or '')) if value])
     return render(request, 'dashboard/edition/asset_list.html', {
         'rows': page.object_list, 'page': page, 'q': query, 'country': country,
-        'company': company,
+        'company': company, 'filtered': bool(country or company),
         'countries': Country.objects.order_by('name').values_list('pk', 'name'),
         'companies': Company.objects.order_by('name').values_list('pk', 'name'),
         'page_prefix': f'?{kept}&page=' if kept else '?page=',

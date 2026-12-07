@@ -608,11 +608,30 @@ class AssetSheetTests(TestCase):
                                    {'pays': self.es.pk, 'entreprise': acme.pk})
         self.assertContains(response, f'pays={self.es.pk}&amp;entreprise={acme.pk}&amp;page=2')
 
-    def test_list_filters_are_stacked(self):
+    def test_reset_link_only_when_filtered(self):
+        url = reverse('dashboard:asset_list')
+        self.assertNotContains(self.client.get(url), 'Effacer les filtres')
+        response = self.client.get(url, {'pays': self.fr.pk})
+        self.assertContains(response, f'href="{url}">Effacer les filtres<')
+
+    def test_empty_result_keeps_filter_bar(self):
+        response = self.client.get(reverse('dashboard:asset_list'), {'q': 'zzz'})
+        self.assertContains(response, 'class="edition-filters"')
+        self.assertContains(response, 'Aucun résultat pour ces filtres.')
+
+    def test_pagination_shows_range_and_total(self):
+        Asset.objects.bulk_create(
+            Asset(name=f'Site {i:02}', latitude=0, longitude=0, country=self.es)
+            for i in range(51))
         response = self.client.get(reverse('dashboard:asset_list'))
-        self.assertContains(response, 'commodity-search--stacked')
-        response = self.client.get(reverse('dashboard:country_list'))
-        self.assertNotContains(response, 'commodity-search--stacked')
+        self.assertContains(response, '<span class="edition-list__count">52</span>')
+        self.assertContains(response, '1–50 sur 52')
+
+    def test_all_edition_lists_share_the_filter_bar(self):
+        for name in ('commodity_list', 'sector_list', 'company_list', 'asset_list',
+                     'country_list'):
+            self.assertContains(self.client.get(reverse(f'dashboard:{name}')),
+                                'class="edition-filters"')
 
     def test_list_invalid_company_filter_ignored(self):
         response = self.client.get(reverse('dashboard:asset_list'), {'entreprise': 'abc'})

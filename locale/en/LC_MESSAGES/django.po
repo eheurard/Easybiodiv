@@ -3780,3 +3780,52 @@ msgstr "Owned by"
 #: dashboard/templates/dashboard/edition/asset_list.html
 msgid "Toutes les entreprises"
 msgstr "All companies"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+msgid "Rechercher un actif"
+msgstr "Search assets"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+msgid "Tous les pays"
+msgstr "All countries"
+
+#: dashboard/templates/dashboard/edition/asset_list.html
+#, python-format
+msgid "%(start)s–%(end)s sur %(total)s"
+msgstr "%(start)s–%(end)s of %(total)s"
+
+#: dashboard/templates/dashboard/edition/company_list.html
+msgid "Rechercher une entreprise"
+msgstr "Search companies"
+
+#: dashboard/templates/dashboard/edition/country_list.html
+msgid "Rechercher un pays"
+msgstr "Search countries"
+
+#: dashboard/templates/dashboard/edition/list_base.html
+msgid "Rechercher par nom"
+msgstr "Search by name"
+
+#: dashboard/templates/dashboard/edition/list_base.html
+msgid "Effacer les filtres"
+msgstr "Clear filters"
+
+#: dashboard/templates/dashboard/edition/list_base.html
+msgid "Résultats"
+msgstr "Results"
+
+#: dashboard/templates/dashboard/edition/list_base.html
+msgid "Aucun résultat pour ces filtres."
+msgstr "No results for these filters."
+
+#: dashboard/templates/dashboard/edition/list_base.html
+msgid "Aucun élément pour l'instant."
+msgstr "Nothing here yet."
+
+#: dashboard/templates/dashboard/edition/sector_list.html
+msgid "Rechercher un secteur"
+msgstr "Search sectors"
+
+#: dashboard/templates/dashboard/commodity_list.html
+msgid "Rechercher une commodité"
+msgstr "Search commodities"

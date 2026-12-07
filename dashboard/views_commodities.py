@@ -147,6 +147,7 @@ def commodity_list(request):
              'modifier_count': c.modifier_count} for c in commodities]
     return render(request, 'dashboard/commodity_list.html', {
         'rows': rows, 'q': query, 'can_edit': can_edit(request.user),
+        'active_tab': 'commodities',
     })
 
 

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load static i18n edition %}
-{# Liste d'une entité de la page Édition. Blocs : heading, filters, create_button, head, body, pagination. #}
+{# Liste d'une entité de la page Édition ; les filtres forment l'en-tête du tableau. #}
+{# Blocs : heading, list_label, search_placeholder, filters, create_button, count, head, body, footer. #}
 
 {% block title %}{% block list_title %}{% endblock %} — Easybiodiv{% endblock %}
 {% block nav_edition %}active{% endblock %}
@@ -10,30 +11,40 @@
 {% block content %}
 <div class="commodity-page">
   {% edition_tabs active_tab %}
-  <div class="commodity-toolbar">
+
+  <div class="edition-list__head">
     <h1 class="commodity-title">{% block heading %}{% endblock %}</h1>
-    <form method="get" class="commodity-search{% block search_modifier %}{% endblock %}" role="search">
-      <div class="commodity-search__field">
-        <label class="form-label" for="edition-q">{% translate "Rechercher" %}</label>
-        <input type="search" id="edition-q" name="q" value="{{ q }}" class="form-input">
-      </div>
-      {% block filters %}{% endblock %}
-      <button type="submit" class="btn btn--secondary">{% translate "Filtrer" %}</button>
-    </form>
-    {% if can_edit %}{% block create_button %}{% endblock %}{% endif %}
+    <span class="edition-list__count">{% block count %}{{ rows|length }}{% endblock %}</span>
+    {% if can_edit %}<div class="edition-list__actions">{% block create_button %}{% endblock %}</div>{% endif %}
   </div>
 
-  {% if rows %}
-  <div class="card commodity-card commodity-scroll" tabindex="0" role="region"
-       aria-label="{% block list_label %}{% endblock %}">
-    <table class="commodity-table">
-      <thead><tr>{% block head %}{% endblock %}</tr></thead>
-      <tbody>{% block body %}{% endblock %}</tbody>
-    </table>
-  </div>
-  {% block pagination %}{% endblock %}
-  {% else %}
-  <p class="commodity-empty">{% translate "Aucun résultat." %}</p>
-  {% endif %}
+  <section class="edition-list" aria-label="{% block list_label %}{% endblock %}">
+    <form method="get" class="edition-filters" role="search" data-autosubmit>
+      <label class="visually-hidden" for="edition-q">{% translate "Rechercher" %}</label>
+      <input type="search" id="edition-q" name="q" value="{{ q }}"
+             class="form-input edition-filters__search{% if q %} is-active{% endif %}"
+             placeholder="{% block search_placeholder %}{% translate 'Rechercher par nom' %}{% endblock %}">
+      {% block filters %}{% endblock %}
+      <button type="submit" class="btn btn--secondary" data-autosubmit-button>{% translate "Filtrer" %}</button>
+      {% if q or filtered %}<a class="edition-filters__reset" href="{{ request.path }}">{% translate "Effacer les filtres" %}</a>{% endif %}
+    </form>
+
+    {% if rows %}
+    <div class="commodity-scroll edition-list__scroll" tabindex="0" role="region"
+         aria-label="{% translate 'Résultats' %}">
+      <table class="commodity-table">
+        <thead><tr>{% block head %}{% endblock %}</tr></thead>
+        <tbody>{% block body %}{% endblock %}</tbody>
+      </table>
+    </div>
+    {% block footer %}{% endblock %}
+    {% else %}
+    <p class="edition-list__empty">
+      {% if q or filtered %}{% translate "Aucun résultat pour ces filtres." %}{% else %}{% translate "Aucun élément pour l'instant." %}{% endif %}
+    </p>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'dashboard/js/edition.js' %}" defer></script>{% endblock %}
